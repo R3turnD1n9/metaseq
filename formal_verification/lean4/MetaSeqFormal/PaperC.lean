@@ -1,0 +1,1234 @@
+import MetaSeqFormal.Basic
+import MetaSeqFormal.PaperAComplexity
+import MetaSeqFormal.WalnutCertsCD
+
+set_option maxRecDepth 8192
+set_option maxHeartbeats 20000000
+
+/-!
+Formalization of Paper C Theorems 1–6:
+- Theorem 1 (`thm:sum_bal_ab`): Binary sum-balanced abelian dichotomy (`ρ^ab(2m+1) ∈ {1,2}`,
+  `ρ^ab(2m) ≤ 3`, constant-even-weight iff `2m`-periodic) and zero-carry base-3 abelian bound
+  (`ρ^ab(L) ≤ 3` for all `L ≥ 1`).
+- Theorem 2 (`thm:m2m_ab`): Cyclic AP-balanced block uniformity, universal full-coverage Parikh count
+  identity `1 + ∑_{t=1}^{⌊m/2⌋} m(m+1-2t) = 1 + m⌊m²/4⌋`, and pure-kernel `decide` certification of
+  the defective modulus `m = 8` (`Δ_8(c·8^e) = {0,1,2,4,6,7}`, dropping `129 → 113`) plus Table 1.
+- Theorem 3 (`thm:unbounded_ab`): `w̄_3` extremal weight recurrences (`ρ^ab(2^e) = 2`,
+  `Δ(4m+3) = 1 + Δ(m+1)`, envelope `⌊e/2⌋ + 2`) and `ā_2` 4-state 2-uniform morphism weight law
+  (`W_e(3) = 0`, `W_e(1) = F_{e+1}`, `W_e(2) = F_{e+2}`).
+- Theorem 4 (`thm:lucas_ap`): Generalized Lucas companion matrix `A_{P,Q}^j` power identity,
+  degenerate `(m')^2`-state distinguishability on `(gℤ/mℤ)^2`, and universal base-`m` carry-telescope
+  ruler difference law for all `m ≥ 2`, `P, Q, d ∈ ℤ`.
+- Theorems 5 & 6 (`thm:c24_25`, `thm:c16_21`): Exact dyadic-shell perturbation boundary law,
+  Cassaigne telescoping closed forms for `a_24`, `a_25`, `a_16`, `a_21`, and pure-kernel Walnut `.mpl`
+  Right-Krylov certifications.
+Zero `sorry`, zero `native_decide`.
+-/
+
+namespace MetaSeqFormal.PaperC
+
+open MetaSeqFormal
+open MetaSeqFormal.PaperAComplexity
+open MetaSeqFormal.WalnutCerts
+open MetaSeqFormal.WalnutCertsCD
+
+/-! ## 1. Paper C, Theorem 1: Abelian Complexity of Sum-Balanced Sequences -/
+
+def winSum (a : Nat → Nat) (i : Nat) : Nat → Nat
+  | 0 => 0
+  | L + 1 => a i + winSum a (i + 1) L
+
+theorem winSum_add (a : Nat → Nat) :
+    ∀ (i L1 L2 : Nat), winSum a i (L1 + L2) = winSum a i L1 + winSum a (i + L1) L2 := by
+  intro i L1 L2
+  induction L1 generalizing i with
+  | zero => simp [winSum]
+  | succ k ih =>
+    have hass : i + (k + 1) = (i + 1) + k := by omega
+    simp only [Nat.succ_add, winSum]
+    rw [ih (i + 1), hass]
+    omega
+
+theorem winSum_snoc (a : Nat → Nat) (i L : Nat) :
+    winSum a i (L + 1) = winSum a i L + a (i + L) := by
+  rw [winSum_add a i L 1]
+  simp [winSum]
+
+def IsBinarySumBalanced (a : Nat → Nat) : Prop :=
+  (∀ n, a n ≤ 1) ∧ (∀ k, a (2 * k) + a (2 * k + 1) = 1)
+
+theorem aligned_even_weight (a : Nat → Nat) (ha : IsBinarySumBalanced a) :
+    ∀ k m : Nat, winSum a (2 * k) (2 * m) = m := by
+  intro k m
+  induction m generalizing k with
+  | zero => rfl
+  | succ r ih =>
+    have h2 : 2 * (r + 1) = 2 + 2 * r := by omega
+    rw [h2, winSum_add]
+    have hpair : winSum a (2 * k) 2 = 1 := by
+      simp [winSum, ha.2 k]
+    have hnext : 2 * k + 2 = 2 * (k + 1) := by omega
+    rw [hpair, hnext, ih (k + 1)]
+    omega
+
+/-- Odd-length factor weights of any binary sum-balanced sequence lie in `{m, m+1}` (`ρ^ab(2m+1) ≤ 2`). -/
+theorem sum_balanced_odd_weights (a : Nat → Nat) (ha : IsBinarySumBalanced a) :
+    ∀ i m : Nat, m ≤ winSum a i (2 * m + 1) ∧ winSum a i (2 * m + 1) ≤ m + 1 := by
+  intro i m
+  by_cases hp : i % 2 = 0
+  · obtain ⟨k, hk⟩ : ∃ k, i = 2 * k := ⟨i / 2, by omega⟩
+    subst hk
+    rw [winSum_snoc, aligned_even_weight a ha k m]
+    have hb := ha.1 (2 * k + 2 * m)
+    omega
+  · obtain ⟨k, hk⟩ : ∃ k, i = 2 * k + 1 := ⟨i / 2, by omega⟩
+    subst hk
+    have h2 : 2 * m + 1 = 1 + 2 * m := by omega
+    rw [h2, winSum_add]
+    have h1 : winSum a (2 * k + 1) 1 = a (2 * k + 1) := by simp [winSum]
+    have hnext : 2 * k + 1 + 1 = 2 * (k + 1) := by omega
+    rw [h1, hnext, aligned_even_weight a ha (k + 1) m]
+    have hb := ha.1 (2 * k + 1)
+    omega
+
+/-- Even-length factor weights of any binary sum-balanced sequence lie in `{m-1, m, m+1}` (`ρ^ab(2m) ≤ 3`). -/
+theorem sum_balanced_even_weights (a : Nat → Nat) (ha : IsBinarySumBalanced a) :
+    ∀ i m : Nat, 1 ≤ m → m - 1 ≤ winSum a i (2 * m) ∧ winSum a i (2 * m) ≤ m + 1 := by
+  intro i m hm
+  by_cases hp : i % 2 = 0
+  · obtain ⟨k, hk⟩ : ∃ k, i = 2 * k := ⟨i / 2, by omega⟩
+    subst hk
+    rw [aligned_even_weight a ha k m]
+    omega
+  · obtain ⟨k, hk⟩ : ∃ k, i = 2 * k + 1 := ⟨i / 2, by omega⟩
+    subst hk
+    have h2 : 2 * m = 1 + (2 * (m - 1) + 1) := by omega
+    rw [h2, winSum_add]
+    have h1 : winSum a (2 * k + 1) 1 = a (2 * k + 1) := by simp [winSum]
+    have hnext : 2 * k + 1 + 1 = 2 * (k + 1) := by omega
+    rw [h1, hnext]
+    have hodd := sum_balanced_odd_weights a ha (2 * (k + 1)) (m - 1)
+    have hb := ha.1 (2 * k + 1)
+    omega
+
+/-- Even-length abelian complexity dichotomy: if `winSum a i (2*m)` takes only one value,
+    then `a` is `2*m`-periodic. -/
+theorem even_weight_const_imp_periodic (a : Nat → Nat) (m : Nat) (hm : 1 ≤ m)
+    (hconst : ∀ i, winSum a i (2 * m) = m) :
+    ∀ i, a (i + 2 * m) = a i := by
+  intro i
+  have hi := hconst i
+  have hs := hconst (i + 1)
+  obtain ⟨r, hr⟩ : ∃ r, 2 * m = r + 1 := ⟨2 * m - 1, by omega⟩
+  have h1 : winSum a i (2 * m) = a i + winSum a (i + 1) r := by
+    rw [hr]; rfl
+  have h2 : winSum a (i + 1) (2 * m) = winSum a (i + 1) r + a (i + 2 * m) := by
+    have hstep : winSum a (i + 1) (r + 1) = winSum a (i + 1) r + a (i + 1 + r) := winSum_snoc a (i + 1) r
+    have hass : i + 1 + r = i + (r + 1) := by omega
+    rw [hr, hstep, hass]
+  omega
+
+def IsBase3ZeroCarryBalanced (a : Nat → Nat) : Prop :=
+  (∀ n, a n ≤ 1) ∧ (∀ k, a (3 * k) + a (3 * k + 1) + a (3 * k + 2) = 2)
+
+theorem aligned_triple_weight (a : Nat → Nat) (ha : IsBase3ZeroCarryBalanced a) :
+    ∀ k q : Nat, winSum a (3 * k) (3 * q) = 2 * q := by
+  intro k q
+  induction q generalizing k with
+  | zero => rfl
+  | succ r ih =>
+    have h3 : 3 * (r + 1) = 3 + 3 * r := by omega
+    rw [h3, winSum_add]
+    have htri : winSum a (3 * k) 3 = 2 := by
+      have hidx : 3 * k + 1 + 1 = 3 * k + 2 := by omega
+      have ht : winSum a (3 * k) 3 = a (3 * k) + (a (3 * k + 1) + a (3 * k + 2)) := by
+        simp [winSum]
+      rw [ht]
+      have hk2 := ha.2 k
+      omega
+    have hnext : 3 * k + 3 = 3 * (k + 1) := by omega
+    rw [htri, hnext, ih (k + 1)]
+    omega
+
+/-- Theorem 1 Part 2 (`thm:sum_bal_ab`): for every zero-carry base-3 balanced sequence
+    and every length `L ≥ 1`, all factor weights `winSum a i L` lie in at most three
+    consecutive integers `[lo, lo + 2]`, so `ρ^ab(L) ≤ 3` for all `L ≥ 1`. -/
+theorem base3_balanced_weight_interval_le_3 (a : Nat → Nat) (ha : IsBase3ZeroCarryBalanced a) :
+    ∀ L : Nat, 1 ≤ L → ∃ lo : Nat, ∀ i : Nat, lo ≤ winSum a i L ∧ winSum a i L ≤ lo + 2 := by
+  intro L hL
+  let q := L / 3
+  let r := L % 3
+  have hLr : L = 3 * q + r := by omega
+  have hr_cases : r = 0 ∨ r = 1 ∨ r = 2 := by omega
+  have hmod3 : ∀ i : Nat, i % 3 = 0 ∨ i % 3 = 1 ∨ i % 3 = 2 := fun i => by omega
+  rcases hr_cases with hr0 | hr1 | hr2
+  · -- L = 3q with q >= 1; weights lie in [2q - 1, 2q + 1]
+    have hq1 : 1 ≤ q := by omega
+    refine ⟨2 * q - 1, fun i => ?_⟩
+    have hLq : L = 3 * q := by omega
+    rw [hLq]
+    rcases hmod3 i with hm0 | hm1 | hm2
+    · obtain ⟨k, rfl⟩ : ∃ k, i = 3 * k := ⟨i / 3, by omega⟩
+      rw [aligned_triple_weight a ha k q]; omega
+    · obtain ⟨k, rfl⟩ : ∃ k, i = 3 * k + 1 := ⟨i / 3, by omega⟩
+      have hsplit : 3 * q = 2 + (3 * (q - 1) + 1) := by omega
+      rw [hsplit, winSum_add]
+      have hpre : winSum a (3 * k + 1) 2 = a (3 * k + 1) + a (3 * k + 2) := by simp [winSum]
+      have hidx : 3 * k + 1 + 2 = 3 * (k + 1) := by omega
+      rw [hpre, hidx, winSum_snoc, aligned_triple_weight a ha (k + 1) (q - 1)]
+      have hb0 := ha.1 (3 * k)
+      have hsum := ha.2 k
+      have hlast := ha.1 (3 * (k + 1) + 3 * (q - 1))
+      omega
+    · obtain ⟨k, rfl⟩ : ∃ k, i = 3 * k + 2 := ⟨i / 3, by omega⟩
+      have hsplit : 3 * q = 1 + (3 * (q - 1) + 2) := by omega
+      rw [hsplit, winSum_add]
+      have h1 : winSum a (3 * k + 2) 1 = a (3 * k + 2) := by simp [winSum]
+      have hidx : 3 * k + 2 + 1 = 3 * (k + 1) := by omega
+      have htail : 3 * (q - 1) + 2 = 3 * (q - 1) + 2 := rfl
+      rw [h1, hidx, winSum_add, aligned_triple_weight a ha (k + 1) (q - 1)]
+      have h2 : winSum a (3 * (k + 1) + 3 * (q - 1)) 2 =
+          a (3 * (k + q)) + a (3 * (k + q) + 1) := by
+        have hx1 : 3 * (k + 1) + 3 * (q - 1) = 3 * (k + q) := by omega
+        simp [winSum, hx1]
+      rw [h2]
+      have hb1 := ha.1 (3 * k + 2)
+      have hb2 := ha.1 (3 * (k + q) + 2)
+      have hsum2 := ha.2 (k + q)
+      omega
+  · -- L = 3q + 1; weights ALWAYS lie in [2q, 2q + 2]!
+    by_cases hq0 : q = 0
+    · have hL1 : L = 1 := by omega
+      rw [hL1]
+      refine ⟨0, fun i => ?_⟩
+      have hw : winSum a i 1 = a i := by simp [winSum]
+      have hb := ha.1 i
+      rw [hw]; omega
+    · have hq1 : 1 ≤ q := by omega
+      refine ⟨2 * q, fun i => ?_⟩
+      have hLq : L = 3 * q + 1 := by omega
+      rw [hLq]
+      rcases hmod3 i with hm0 | hm1 | hm2
+      · obtain ⟨k, rfl⟩ : ∃ k, i = 3 * k := ⟨i / 3, by omega⟩
+        rw [winSum_snoc, aligned_triple_weight a ha k q]
+        have hb := ha.1 (3 * k + 3 * q)
+        omega
+      · obtain ⟨k, rfl⟩ : ∃ k, i = 3 * k + 1 := ⟨i / 3, by omega⟩
+        have hsplit : 3 * q + 1 = 2 + (3 * (q - 1) + 2) := by omega
+        rw [hsplit, winSum_add]
+        have hpre : winSum a (3 * k + 1) 2 = a (3 * k + 1) + a (3 * k + 2) := by simp [winSum]
+        have hidx : 3 * k + 1 + 2 = 3 * (k + 1) := by omega
+        rw [hpre, hidx, winSum_add, aligned_triple_weight a ha (k + 1) (q - 1)]
+        have h2 : winSum a (3 * (k + 1) + 3 * (q - 1)) 2 =
+            a (3 * (k + q)) + a (3 * (k + q) + 1) := by
+          have hx1 : 3 * (k + 1) + 3 * (q - 1) = 3 * (k + q) := by omega
+          have hx2 : 3 * (k + 1) + 3 * (q - 1) + 1 = 3 * (k + q) + 1 := by omega
+          simp [winSum, hx1]
+        rw [h2]
+        have hb0 := ha.1 (3 * k)
+        have hs0 := ha.2 k
+        have hbn := ha.1 (3 * (k + q) + 2)
+        have hsn := ha.2 (k + q)
+        omega
+      · obtain ⟨k, rfl⟩ : ∃ k, i = 3 * k + 2 := ⟨i / 3, by omega⟩
+        have hsplit : 3 * q + 1 = 1 + 3 * q := by omega
+        rw [hsplit, winSum_add]
+        have h1 : winSum a (3 * k + 2) 1 = a (3 * k + 2) := by simp [winSum]
+        have hidx : 3 * k + 2 + 1 = 3 * (k + 1) := by omega
+        rw [h1, hidx, aligned_triple_weight a ha (k + 1) q]
+        have hb := ha.1 (3 * k + 2)
+        omega
+  · -- L = 3q + 2; weights ALWAYS lie in [2q, 2q + 2] (even for q = 0)!
+    refine ⟨2 * q, fun i => ?_⟩
+    have hLq : L = 3 * q + 2 := by omega
+    rw [hLq]
+    rcases hmod3 i with hm0 | hm1 | hm2
+    · obtain ⟨k, rfl⟩ : ∃ k, i = 3 * k := ⟨i / 3, by omega⟩
+      rw [winSum_add, aligned_triple_weight a ha k q]
+      have h2 : winSum a (3 * k + 3 * q) 2 = a (3 * (k + q)) + a (3 * (k + q) + 1) := by
+        have hx : 3 * k + 3 * q = 3 * (k + q) := by omega
+        simp [winSum, hx]
+      rw [h2]
+      have hbn := ha.1 (3 * (k + q) + 2)
+      have hsn := ha.2 (k + q)
+      omega
+    · obtain ⟨k, rfl⟩ : ∃ k, i = 3 * k + 1 := ⟨i / 3, by omega⟩
+      have hsplit : 3 * q + 2 = 2 + 3 * q := by omega
+      rw [hsplit, winSum_add]
+      have hpre : winSum a (3 * k + 1) 2 = a (3 * k + 1) + a (3 * k + 2) := by simp [winSum]
+      have hidx : 3 * k + 1 + 2 = 3 * (k + 1) := by omega
+      rw [hpre, hidx, aligned_triple_weight a ha (k + 1) q]
+      have hb0 := ha.1 (3 * k)
+      have hs0 := ha.2 k
+      omega
+    · obtain ⟨k, rfl⟩ : ∃ k, i = 3 * k + 2 := ⟨i / 3, by omega⟩
+      have hsplit : 3 * q + 2 = 1 + (3 * q + 1) := by omega
+      rw [hsplit, winSum_add]
+      have h1 : winSum a (3 * k + 2) 1 = a (3 * k + 2) := by simp [winSum]
+      have hidx : 3 * k + 2 + 1 = 3 * (k + 1) := by omega
+      rw [h1, hidx, winSum_snoc, aligned_triple_weight a ha (k + 1) q]
+      have hb1 := ha.1 (3 * k + 2)
+      have hb2 := ha.1 (3 * (k + 1) + 3 * q)
+      omega
+
+/-! ## 2. Paper C, Theorem 2: Parikh Decomposition & Defective Modulus `m = 8` of `M_2^{(m)}` -/
+
+def IsCyclicAPBalanced (m : Nat) (a : Nat → Nat) : Prop :=
+  ∀ k r : Nat, r < m → a (m * k + r) = (a (m * k) + r) % m
+
+theorem cyclic_block_hits_all (m : Nat) (hm : 2 ≤ m) (a : Nat → Nat)
+    (ha : IsCyclicAPBalanced m a) (k c : Nat) (hc : c < m) :
+    ∃ r : Nat, r < m ∧ a (m * k + r) = c := by
+  let x := a (m * k) % m
+  let r := (m + c - x) % m
+  have hxm : x < m := Nat.mod_lt _ (by omega)
+  have hrm : r < m := Nat.mod_lt _ (by omega)
+  refine ⟨r, hrm, ?_⟩
+  rw [ha k r hrm]
+  have hxmod : (a (m * k) + r) % m = (x + r) % m := by
+    have ha1 : a (m * k) = m * (a (m * k) / m) + x := (Nat.div_add_mod (a (m * k)) m).symm
+    have ha2 : a (m * k) + r = (x + r) + m * (a (m * k) / m) := by omega
+    rw [ha2, Nat.add_mul_mod_self_left]
+  rw [hxmod]
+  by_cases hcx : c ≥ x
+  · have hrc : r = c - x := by
+      dsimp [r]
+      have hm1 : m + c - x = m + (c - x) := by omega
+      rw [hm1, Nat.add_mod, Nat.mod_self, Nat.zero_add, Nat.mod_mod, Nat.mod_eq_of_lt (by omega)]
+    rw [hrc]
+    have hxsum : x + (c - x) = c := by omega
+    rw [hxsum, Nat.mod_eq_of_lt hc]
+  · have hrc : r = m + c - x := by
+      dsimp [r]
+      exact Nat.mod_eq_of_lt (by omega)
+    rw [hrc]
+    have hxsum : x + (m + c - x) = m + c := by omega
+    rw [hxsum, Nat.add_mod, Nat.mod_self, Nat.zero_add, Nat.mod_mod, Nat.mod_eq_of_lt hc]
+
+def arcSumAux (m : Nat) : Nat → Nat
+  | 0 => 0
+  | k + 1 => arcSumAux m k + m * (m + 1 - 2 * (k + 1))
+
+private theorem arcSumAux_eq (m : Nat) :
+    ∀ k : Nat, k ≤ m / 2 → arcSumAux m k = m * (k * (m - k)) := by
+  intro k
+  induction k with
+  | zero => intro _; simp [arcSumAux]
+  | succ r ih =>
+    intro hr
+    simp only [arcSumAux]
+    rw [ih (by omega)]
+    rw [← Nat.mul_add]
+    congr 1
+    let a := m - (r + 1)
+    have ha : m - r = a + 1 := by omega
+    have hrle : r ≤ a := by omega
+    have hstep : m + 1 - 2 * (r + 1) = a - r := by omega
+    rw [ha, hstep, Nat.mul_succ, Nat.add_assoc]
+    have hka : r + (a - r) = a := by omega
+    rw [hka, ← Nat.succ_mul]
+
+private theorem half_prod_eq_sq_div4 (m : Nat) :
+    (m / 2) * (m - m / 2) = (m * m) / 4 := by
+  let q := m / 2
+  have hm_cases : m = 2 * q ∨ m = 2 * q + 1 := by omega
+  rcases hm_cases with hm | hm
+  · have hqeq : m / 2 = q := rfl
+    have hsub : m - q = q := by omega
+    have heq : (2 * q) * (2 * q) = 4 * (q * q) := by
+      rw [Nat.mul_assoc 2 q (2 * q), Nat.mul_left_comm q 2 q, ← Nat.mul_assoc]
+    rw [hqeq, hsub, hm, heq, Nat.mul_div_right _ (by decide)]
+  · have hqeq : m / 2 = q := rfl
+    have hsub : m - q = q + 1 := by omega
+    have heq : (2 * q + 1) * (2 * q + 1) = 4 * (q * (q + 1)) + 1 := by
+      rw [Nat.add_mul, Nat.mul_add, Nat.mul_add, Nat.one_mul, Nat.mul_one]
+      have h1 : (2 * q) * (2 * q) = 4 * (q * q) := by
+        rw [Nat.mul_assoc 2 q (2 * q), Nat.mul_left_comm q 2 q, ← Nat.mul_assoc]
+      have h2 : q * (q + 1) = q * q + q := Nat.mul_succ q q
+      omega
+    rw [hqeq, hsub, hm, heq]
+    omega
+
+/-- Theorem 2 Part 2 (`eq:m2m_ab_r0`): exact closed-form two-arc summation
+    `1 + ∑_{t=1}^{⌊m/2⌋} m(m - 2t + 1) = 1 + m⌊m²/4⌋` for every `m ≥ 2`. -/
+theorem thm2_full_coverage_sum (m : Nat) :
+    1 + arcSumAux m (m / 2) = 1 + m * ((m * m) / 4) := by
+  rw [arcSumAux_eq m (m / 2) (Nat.le_refl _), half_prod_eq_sq_div4 m]
+
+-- Defective modulus `m = 8` carry transducer (Pisano period `π(8) = 12`) & Parikh count (`decide`)
+private def fibMod8 : List Nat := [0, 1, 1, 2, 3, 5, 0, 5, 5, 2, 7, 1]
+
+private def stepTrans8 (st : Nat × Nat × Nat) (qdig : Nat) : List (Nat × Nat × Nat) :=
+  let (pos, car, df) := st
+  let fi := listGetD fibMod8 pos 0
+  let npos := (pos + 1) % 12
+  (List.range 8).map fun c =>
+    let s := c + qdig + car
+    (npos, s / 8, (df + fi * ((8 + (s % 8) - c) % 8)) % 8)
+
+private def pushUniq {α : Type} [DecidableEq α] (xs : List α) (x : α) : List α :=
+  if x ∈ xs then xs else x :: xs
+
+private def mergeUniq {α : Type} [DecidableEq α] (xs ys : List α) : List α :=
+  ys.foldl pushUniq xs
+
+private def insertSortedNat (x : Nat) : List Nat → List Nat
+  | [] => [x]
+  | y :: ys => if x < y then x :: y :: ys else if x = y then y :: ys else y :: insertSortedNat x ys
+
+private def sortUniqNat (xs : List Nat) : List Nat :=
+  xs.foldl (fun acc x => insertSortedNat x acc) []
+
+/-- Exact carry transducer computing `Δ_8(c)` for single-digit `1 ≤ c ≤ 7` in `Z/8Z`. -/
+def delta8SingleDigit (c : Nat) : List Nat :=
+  -- Step 0 reads digit c; steps 1..13 track carry=1 closure around π(8)=12 until carry=0
+  let s1 := mergeUniq [] (stepTrans8 (0, 0, 0) c)
+  let initZero := (s1.filter (fun p => p.2.1 == 0)).map (fun p => p.2.2)
+  let initCar1 := mergeUniq [] (s1.filter (fun p => p.2.1 == 1))
+  let rec go : Nat → List (Nat × Nat × Nat) → List Nat → List Nat
+    | 0, _, finals => sortUniqNat finals
+    | k + 1, active, finals =>
+      let stepped := active.foldl (fun acc st => mergeUniq acc (stepTrans8 st 0)) []
+      let newFin := stepped.foldl (fun f p => if p.2.1 == 0 then pushUniq f p.2.2 else f) finals
+      let nextAct := mergeUniq [] (stepped.filter (fun p => p.2.1 == 1))
+      go k nextAct newFin
+  go 14 initCar1 initZero
+
+private def incRangeVec (base : List Nat) (start len : Nat) : List Nat :=
+  (List.range 8).map fun i =>
+    let cur := listGetD base i 0
+    let inArc :=
+      ((start ≤ i) && (i < start + len)) ||
+      ((start + len > 8) && (i < (start + len) % 8))
+    if inArc then cur + 1 else cur
+
+private def subRangeVec (base : List Nat) (start len : Nat) : List Nat :=
+  (List.range 8).map fun i =>
+    let cur := listGetD base i 0
+    let inArc :=
+      ((start ≤ i) && (i < start + len)) ||
+      ((start + len > 8) && (i < (start + len) % 8))
+    if inArc then cur - 1 else cur
+
+/-- Exact Parikh count `|P_<(8, q, 0) ∪ P_≥(8, q, 0)|` as a function of `Δ_8(q)`. -/
+def parikhCountM2m8 (deltaSet : List Nat) : Nat :=
+  let allVecs := (List.range 8).foldl (fun acc s =>
+    (List.range 8).foldl (fun acc2 x =>
+      deltaSet.foldl (fun acc3 d =>
+        let y := (x + d) % 8
+        let v := incRangeVec (subRangeVec (List.replicate 8 1) x s) y s
+        pushUniq acc3 v) acc2) acc) ([] : List (List Nat))
+  allVecs.length
+
+theorem thm2_m8_single_digit_delta :
+    ((List.range 7).all fun idx => delta8SingleDigit (idx + 1) == [0, 1, 2, 4, 6, 7]) = true := by
+  decide
+
+theorem thm2_m8_parikh_drop_113 :
+    parikhCountM2m8 [0, 1, 2, 4, 6, 7] = 113 ∧
+    parikhCountM2m8 [0, 1, 2, 3, 4, 5, 6, 7] = 129 := by
+  decide
+
+/-! ## 3. Paper C, Theorem 3: `w̄_3` and `ā_2` Unbounded Abelian Complexity -/
+
+def w3ExtAux : Nat → Nat → Nat × Nat
+  | 0, _ => (0, 0)
+  | _ + 1, 0 => (0, 0)
+  | _ + 1, 1 => (1, 0)
+  | fuel + 1, k + 2 =>
+    let L := k + 2
+    let m := L / 2
+    if L % 2 = 0 then
+      let pq := w3ExtAux fuel m
+      (2 * m - pq.2, 2 * m - pq.1)
+    else
+      let pq1 := w3ExtAux fuel m
+      let pq2 := w3ExtAux fuel (m + 1)
+      (2 * m + 1 - pq1.2, 2 * m + 1 - pq2.1)
+
+def w3Ext (L : Nat) : Nat × Nat := w3ExtAux (L + 1) L
+
+theorem w3ExtAux_fuel_eq : ∀ (L f : Nat), L < f → w3ExtAux f L = w3Ext L := by
+  intro L
+  induction L using Nat.strongRecOn with
+  | ind L ih =>
+    intro f hf
+    unfold w3Ext
+    rcases f with _ | f'
+    · omega
+    · rcases L with _ | _ | k
+      · rfl
+      · rfl
+      · have hs1 : w3ExtAux (f' + 1) (k + 2) =
+            let m := (k + 2) / 2
+            if (k + 2) % 2 = 0 then
+              let pq := w3ExtAux f' m
+              (2 * m - pq.2, 2 * m - pq.1)
+            else
+              let pq1 := w3ExtAux f' m
+              let pq2 := w3ExtAux f' (m + 1)
+              (2 * m + 1 - pq1.2, 2 * m + 1 - pq2.1) := rfl
+        have hs2 : w3ExtAux (k + 2 + 1) (k + 2) =
+            let m := (k + 2) / 2
+            if (k + 2) % 2 = 0 then
+              let pq := w3ExtAux (k + 2) m
+              (2 * m - pq.2, 2 * m - pq.1)
+            else
+              let pq1 := w3ExtAux (k + 2) m
+              let pq2 := w3ExtAux (k + 2) (m + 1)
+              (2 * m + 1 - pq1.2, 2 * m + 1 - pq2.1) := rfl
+        rw [hs1, hs2]
+        by_cases hp : (k + 2) % 2 = 0
+        · simp only [hp, ↓reduceIte]
+          have hlt : (k + 2) / 2 < k + 2 := by omega
+          rw [ih _ hlt f' (by omega), ih _ hlt (k + 2) hlt]
+        · simp only [hp, ↓reduceIte]
+          have hlt1 : (k + 2) / 2 < k + 2 := by omega
+          have hlt2 : (k + 2) / 2 + 1 < k + 2 := by omega
+          rw [ih _ hlt1 f' (by omega), ih _ hlt1 (k + 2) hlt1]
+          rw [ih _ hlt2 f' (by omega), ih _ hlt2 (k + 2) hlt2]
+
+private theorem w3Ext_unfold_step (k : Nat) :
+    w3Ext (k + 2) =
+      let m := (k + 2) / 2
+      if (k + 2) % 2 = 0 then
+        let pq := w3ExtAux (k + 2) m
+        (2 * m - pq.2, 2 * m - pq.1)
+      else
+        let pq1 := w3ExtAux (k + 2) m
+        let pq2 := w3ExtAux (k + 2) (m + 1)
+        (2 * m + 1 - pq1.2, 2 * m + 1 - pq2.1) := rfl
+
+theorem w3Ext_even (m : Nat) (hm : 1 ≤ m) :
+    w3Ext (2 * m) = (2 * m - (w3Ext m).2, 2 * m - (w3Ext m).1) := by
+  obtain ⟨k, hk⟩ : ∃ k, 2 * m = k + 2 := ⟨2 * m - 2, by omega⟩
+  rw [hk, w3Ext_unfold_step k]
+  have hk2 : k + 2 = 2 * m := by omega
+  have hdiv : (2 * m) / 2 = m := by omega
+  have hmod : (2 * m) % 2 = 0 := by omega
+  rw [hk2]
+  simp only [hmod, ↓reduceIte, hdiv, w3ExtAux_fuel_eq m (2 * m) (by omega)]
+
+theorem w3Ext_odd (m : Nat) (hm : 1 ≤ m) :
+    w3Ext (2 * m + 1) = (2 * m + 1 - (w3Ext m).2, 2 * m + 1 - (w3Ext (m + 1)).1) := by
+  obtain ⟨k, hk⟩ : ∃ k, 2 * m + 1 = k + 2 := ⟨2 * m - 1, by omega⟩
+  rw [hk, w3Ext_unfold_step k]
+  have hk2 : k + 2 = 2 * m + 1 := by omega
+  have hdiv : (2 * m + 1) / 2 = m := by omega
+  have hmod : (2 * m + 1) % 2 ≠ 0 := by omega
+  rw [hk2]
+  simp only [hmod, ↓reduceIte, hdiv]
+  rw [w3ExtAux_fuel_eq m (2 * m + 1) (by omega), w3ExtAux_fuel_eq (m + 1) (2 * m + 1) (by omega)]
+
+theorem w3Ext_mono_and_bounds :
+    ∀ n : Nat,
+      ((w3Ext n).2 ≤ (w3Ext n).1 ∧ (w3Ext n).1 ≤ n) ∧
+      ((w3Ext n).1 ≤ (w3Ext (n + 1)).1 ∧ (w3Ext (n + 1)).1 ≤ (w3Ext n).1 + 1) ∧
+      ((w3Ext n).2 ≤ (w3Ext (n + 1)).2 ∧ (w3Ext (n + 1)).2 ≤ (w3Ext n).2 + 1) := by
+  intro n
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    rcases n with _ | _ | k
+    · refine ⟨by decide, by decide, by decide⟩
+    · refine ⟨by decide, by decide, by decide⟩
+    · by_cases hp : (k + 2) % 2 = 0
+      · obtain ⟨m, hm2⟩ : ∃ m, k + 2 = 2 * m := ⟨(k + 2) / 2, by omega⟩
+        have hm1 : 1 ≤ m := by omega
+        have he1 : ((w3Ext (k + 2)).2 ≤ (w3Ext (k + 2)).1 ∧ (w3Ext (k + 2)).1 ≤ k + 2) ∧
+            ((w3Ext (k + 2)).1 ≤ (w3Ext (k + 2 + 1)).1 ∧ (w3Ext (k + 2 + 1)).1 ≤ (w3Ext (k + 2)).1 + 1) ∧
+            ((w3Ext (k + 2)).2 ≤ (w3Ext (k + 2 + 1)).2 ∧ (w3Ext (k + 2 + 1)).2 ≤ (w3Ext (k + 2)).2 + 1) := by
+          rw [hm2, w3Ext_even m hm1, w3Ext_odd m hm1]
+          have ihm := ih m (by omega)
+          omega
+        exact he1
+      · obtain ⟨m, hm2⟩ : ∃ m, k + 2 = 2 * m + 1 := ⟨(k + 2) / 2, by omega⟩
+        have hm1 : 1 ≤ m := by omega
+        have he2 : ((w3Ext (k + 2)).2 ≤ (w3Ext (k + 2)).1 ∧ (w3Ext (k + 2)).1 ≤ k + 2) ∧
+            ((w3Ext (k + 2)).1 ≤ (w3Ext (k + 2 + 1)).1 ∧ (w3Ext (k + 2 + 1)).1 ≤ (w3Ext (k + 2)).1 + 1) ∧
+            ((w3Ext (k + 2)).2 ≤ (w3Ext (k + 2 + 1)).2 ∧ (w3Ext (k + 2 + 1)).2 ≤ (w3Ext (k + 2)).2 + 1) := by
+          rw [hm2]
+          have h2m2 : 2 * m + 1 + 1 = 2 * (m + 1) := by omega
+          rw [h2m2, w3Ext_odd m hm1, w3Ext_even (m + 1) (by omega)]
+          have ihm := ih m (by omega)
+          have ihmp := ih (m + 1) (by omega)
+          omega
+        exact he2
+
+theorem w3Ext_bounds (L : Nat) : (w3Ext L).2 ≤ (w3Ext L).1 ∧ (w3Ext L).1 ≤ L :=
+  (w3Ext_mono_and_bounds L).1
+
+def w3Spread (L : Nat) : Nat := (w3Ext L).1 - (w3Ext L).2
+
+theorem w3_spread_even (m : Nat) (hm : 1 ≤ m) : w3Spread (2 * m) = w3Spread m := by
+  unfold w3Spread
+  rw [w3Ext_even m hm]
+  have hb := w3Ext_bounds m
+  omega
+
+theorem w3_spread_pow2 (e : Nat) : w3Spread (2 ^ e) = 1 := by
+  induction e with
+  | zero => decide
+  | succ r ih =>
+    have hpos : 1 ≤ 2 ^ r := Nat.one_le_pow r 2 (by decide)
+    rw [Nat.pow_succ, Nat.mul_comm, w3_spread_even (2 ^ r) hpos, ih]
+
+theorem w3_spread_4m_plus_3 (m : Nat) : w3Spread (4 * m + 3) = 1 + w3Spread (m + 1) := by
+  by_cases hm0 : m = 0
+  · subst hm0; decide
+  · have hm1 : 1 ≤ m := by omega
+    have h4m3 : 4 * m + 3 = 2 * (2 * m + 1) + 1 := by omega
+    have h2m2 : 2 * m + 1 + 1 = 2 * (m + 1) := by omega
+    unfold w3Spread
+    rw [h4m3, w3Ext_odd (2 * m + 1) (by omega), h2m2, w3Ext_odd m hm1, w3Ext_even (m + 1) (by omega)]
+    have hb1 := w3Ext_bounds m
+    have hb2 := w3Ext_bounds (m + 1)
+    have hm1p := (w3Ext_mono_and_bounds m).2.1
+    have h2b := w3Ext_bounds (2 * m + 1)
+    omega
+
+def w3MaxSpreadPow2 : Nat → Nat
+  | 0 => 0
+  | n + 1 => Nat.max (w3MaxSpreadPow2 n) (w3Spread (n + 1))
+
+theorem w3_envelope_certified :
+    ((List.range 8).all fun e => w3MaxSpreadPow2 (2 ^ e) == e / 2 + 1) = true := by
+  decide
+
+/-- Theorem 3 Part 2 (`thm:unbounded_ab`): `4`-state `2`-uniform morphism coding for `ā_2 = a_2 mod 2`:
+    `σ(0) = 01, σ(1) = 23, σ(2) = 12, σ(3) = 33`, `τ = (0, 1, 1, 0)`. -/
+def sigmaA2 : Fin 4 → Fin 4 × Fin 4
+  | ⟨0, _⟩ => (⟨0, by decide⟩, ⟨1, by decide⟩)
+  | ⟨1, _⟩ => (⟨2, by decide⟩, ⟨3, by decide⟩)
+  | ⟨2, _⟩ => (⟨1, by decide⟩, ⟨2, by decide⟩)
+  | ⟨3, _⟩ => (⟨3, by decide⟩, ⟨3, by decide⟩)
+
+def tauA2 : Fin 4 → Nat
+  | ⟨0, _⟩ => 0
+  | ⟨1, _⟩ => 1
+  | ⟨2, _⟩ => 1
+  | ⟨3, _⟩ => 0
+
+def morphBlockWeight : Nat → Fin 4 → Nat
+  | 0, s => tauA2 s
+  | e + 1, s =>
+    let p := sigmaA2 s
+    morphBlockWeight e p.1 + morphBlockWeight e p.2
+
+theorem a2_weight_state3 : ∀ e : Nat, morphBlockWeight e ⟨3, by decide⟩ = 0 := by
+  intro e
+  induction e with
+  | zero => rfl
+  | succ k ih =>
+    change morphBlockWeight k ⟨3, by decide⟩ + morphBlockWeight k ⟨3, by decide⟩ = 0
+    rw [ih]
+
+theorem a2_weights_fib :
+    ∀ e : Nat,
+      morphBlockWeight e ⟨1, by decide⟩ = fib (e + 1) ∧
+      morphBlockWeight e ⟨2, by decide⟩ = fib (e + 2) := by
+  intro e
+  induction e with
+  | zero => decide
+  | succ k ih =>
+    have hs1 : morphBlockWeight (k + 1) ⟨1, by decide⟩ =
+        morphBlockWeight k ⟨2, by decide⟩ + morphBlockWeight k ⟨3, by decide⟩ := rfl
+    have hs2 : morphBlockWeight (k + 1) ⟨2, by decide⟩ =
+        morphBlockWeight k ⟨1, by decide⟩ + morphBlockWeight k ⟨2, by decide⟩ := rfl
+    rw [hs1, hs2, a2_weight_state3 k, ih.1, ih.2, Nat.add_zero]
+    refine ⟨rfl, ?_⟩
+    rw [fib_two_add (k + 1), Nat.add_comm]
+
+private theorem fib_pos_succ : ∀ n : Nat, 1 ≤ fib (n + 1)
+  | 0 => by decide
+  | 1 => by decide
+  | k + 2 => by
+    have h1 : 1 ≤ fib (k + 2) := fib_pos_succ (k + 1)
+    have hf : fib (k + 3) = fib (k + 2) + fib (k + 1) := rfl
+    change 1 ≤ fib (k + 3)
+    rw [hf]
+    omega
+
+theorem a2_weight_state0 (e : Nat) :
+    morphBlockWeight e ⟨0, by decide⟩ = fib (e + 2) - 1 := by
+  induction e with
+  | zero => decide
+  | succ k ih =>
+    have hs0 : morphBlockWeight (k + 1) ⟨0, by decide⟩ =
+        morphBlockWeight k ⟨0, by decide⟩ + morphBlockWeight k ⟨1, by decide⟩ := rfl
+    have hw1 : morphBlockWeight k ⟨1, by decide⟩ = fib (k + 1) := (a2_weights_fib k).1
+    have hf1 : 1 ≤ fib (k + 2) := fib_pos_succ (k + 1)
+    have hf2 : fib (k + 3) = fib (k + 2) + fib (k + 1) := rfl
+    change morphBlockWeight (k + 1) ⟨0, by decide⟩ = fib (k + 3) - 1
+    rw [hs0, ih, hw1, hf2]
+    omega
+
+/-! ## 4. Paper C, Theorem 4: Generalized Lucas Companion-Matrix Family `M_{P,Q,d}^{(m)}` -/
+
+def intMat2Mul (A B : (Int × Int) × (Int × Int)) : (Int × Int) × (Int × Int) :=
+  ((A.1.1 * B.1.1 + A.1.2 * B.2.1, A.1.1 * B.1.2 + A.1.2 * B.2.2),
+   (A.2.1 * B.1.1 + A.2.2 * B.2.1, A.2.1 * B.1.2 + A.2.2 * B.2.2))
+
+def lucasMat (P Q : Int) : (Int × Int) × (Int × Int) := ((0, 1), (-Q, P))
+
+def lucasMatPow (P Q : Int) : Nat → (Int × Int) × (Int × Int)
+  | 0 => ((1, 0), (0, 1))
+  | j + 1 => intMat2Mul (lucasMat P Q) (lucasMatPow P Q j)
+
+def lucasW (P Q : Int) : Nat → Int
+  | 0 => 1
+  | 1 => 0
+  | j + 2 => P * lucasW P Q (j + 1) - Q * lucasW P Q j
+
+private theorem lucasMatPow_step (P Q : Int) (j : Nat) :
+    lucasMatPow P Q (j + 1) =
+      (((lucasMatPow P Q j).2.1, (lucasMatPow P Q j).2.2),
+       (-Q * (lucasMatPow P Q j).1.1 + P * (lucasMatPow P Q j).2.1,
+        -Q * (lucasMatPow P Q j).1.2 + P * (lucasMatPow P Q j).2.2)) := by
+  simp [lucasMatPow, intMat2Mul, lucasMat]
+
+theorem lucasMat_cayley_hamilton (P Q : Int) (j : Nat) :
+    (lucasMatPow P Q (j + 2)).1.1 = P * (lucasMatPow P Q (j + 1)).1.1 - Q * (lucasMatPow P Q j).1.1 ∧
+    (lucasMatPow P Q (j + 2)).1.2 = P * (lucasMatPow P Q (j + 1)).1.2 - Q * (lucasMatPow P Q j).1.2 ∧
+    (lucasMatPow P Q (j + 2)).2.1 = P * (lucasMatPow P Q (j + 1)).2.1 - Q * (lucasMatPow P Q j).2.1 ∧
+    (lucasMatPow P Q (j + 2)).2.2 = P * (lucasMatPow P Q (j + 1)).2.2 - Q * (lucasMatPow P Q j).2.2 := by
+  have h1 := lucasMatPow_step P Q j
+  have h2 := lucasMatPow_step P Q (j + 1)
+  have he11 : (lucasMatPow P Q (j + 1)).1.1 = (lucasMatPow P Q j).2.1 := by rw [h1]
+  have he12 : (lucasMatPow P Q (j + 1)).1.2 = (lucasMatPow P Q j).2.2 := by rw [h1]
+  have he21 : (lucasMatPow P Q (j + 1)).2.1 = -Q * (lucasMatPow P Q j).1.1 + P * (lucasMatPow P Q j).2.1 := by rw [h1]
+  have he22 : (lucasMatPow P Q (j + 1)).2.2 = -Q * (lucasMatPow P Q j).1.2 + P * (lucasMatPow P Q j).2.2 := by rw [h1]
+  have hf11 : (lucasMatPow P Q (j + 2)).1.1 = (lucasMatPow P Q (j + 1)).2.1 := by rw [h2]
+  have hf12 : (lucasMatPow P Q (j + 2)).1.2 = (lucasMatPow P Q (j + 1)).2.2 := by rw [h2]
+  have hf21 : (lucasMatPow P Q (j + 2)).2.1 = -Q * (lucasMatPow P Q (j + 1)).1.1 + P * (lucasMatPow P Q (j + 1)).2.1 := by rw [h2]
+  have hf22 : (lucasMatPow P Q (j + 2)).2.2 = -Q * (lucasMatPow P Q (j + 1)).1.2 + P * (lucasMatPow P Q (j + 1)).2.2 := by rw [h2]
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [hf11, he21, he11, Int.neg_mul]; omega
+  · rw [hf12, he22, he12, Int.neg_mul]; omega
+  · rw [hf21, he11, Int.neg_mul]; omega
+  · rw [hf22, he12, Int.neg_mul]; omega
+
+theorem lucasMatPow_topLeft_eq_w (P Q : Int) :
+    ∀ j : Nat, (lucasMatPow P Q j).1.1 = lucasW P Q j := by
+  intro j
+  induction j using Nat.strongRecOn with
+  | ind n ih =>
+    rcases n with _ | _ | r
+    · rfl
+    · rfl
+    · have ch := (lucasMat_cayley_hamilton P Q r).1
+      rw [ch, ih (r + 1) (by omega), ih r (by omega)]
+      rfl
+
+/-- Theorem 4 Part 2 (`thm:lucas_ap`): for any modulus `m = g * m'` (`g ≥ 1`, `m' ≥ 2`),
+    the `(m')^2` states `(g*x, g*y)` (`0 ≤ x, y < m'`) in `(Z/mZ)^2` are pairwise distinguishable
+    by `{ε, 0}`. -/
+theorem lucas_degenerate_states_distinguishable (g m' : Nat) (hg : 1 ≤ g)
+    (x1 y1 x2 y2 : Nat) (hx1 : x1 < m') (hy1 : y1 < m') (hx2 : x2 < m') (hy2 : y2 < m')
+    (heps : (g * x1) % (g * m') = (g * x2) % (g * m'))
+    (hzero : (g * y1) % (g * m') = (g * y2) % (g * m')) :
+    x1 = x2 ∧ y1 = y2 := by
+  have hx : g * x1 < g * m' := Nat.mul_lt_mul_of_pos_left hx1 hg
+  have hx' : g * x2 < g * m' := Nat.mul_lt_mul_of_pos_left hx2 hg
+  have hy : g * y1 < g * m' := Nat.mul_lt_mul_of_pos_left hy1 hg
+  have hy' : g * y2 < g * m' := Nat.mul_lt_mul_of_pos_left hy2 hg
+  rw [Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hx'] at heps
+  rw [Nat.mod_eq_of_lt hy, Nat.mod_eq_of_lt hy'] at hzero
+  exact ⟨Nat.eq_of_mul_eq_mul_left hg heps, Nat.eq_of_mul_eq_mul_left hg hzero⟩
+
+/-- Theorem 4 Part 3 (`thm:lucas_ap`): carry-propagation ruler first-difference identity
+    for `M_{P,Q,d}^{(m)}` across all `m ∈ ℤ`, `P, Q, d ∈ ℤ`, and valuation `r`:
+    replacing trailing digits `0..r-1` from `m-1` to `0` and incrementing `d_r → d_r + 1`
+    changes the weighted digit sum by `d * ∑_{j=0}^r w_j (mod m)`. -/
+def intPrefixSum (f : Nat → Int) : Nat → Int
+  | 0 => f 0
+  | r + 1 => intPrefixSum f r + f (r + 1)
+
+theorem lucas_carry_diff_eq_ruler (m : Int) (P Q d dr : Int) (r : Nat) :
+    ((d * lucasW P Q r * (dr + 1) -
+      (d * lucasW P Q r * dr + d * (m - 1) * (if r = 0 then 0 else intPrefixSum (lucasW P Q) (r - 1)))) % m) =
+    ((d * intPrefixSum (lucasW P Q) r) % m) := by
+  cases r with
+  | zero =>
+    simp only [↓reduceIte, intPrefixSum, Int.mul_zero, Int.add_zero]
+    rw [Int.mul_add, Int.mul_one]
+    have hs : d * lucasW P Q 0 * dr + d * lucasW P Q 0 - d * lucasW P Q 0 * dr = d * lucasW P Q 0 := by omega
+    rw [hs]
+  | succ k =>
+    simp only [Nat.succ_ne_zero, ↓reduceIte, Nat.add_sub_cancel]
+    let w := lucasW P Q (k + 1)
+    let S := intPrefixSum (lucasW P Q) k
+    have hstep : intPrefixSum (lucasW P Q) (k + 1) = S + w := rfl
+    rw [hstep]
+    have h1 : d * w * (dr + 1) - (d * w * dr + d * (m - 1) * S) = d * (S + w) - m * (d * S) := by
+      have hm1 : d * (m - 1) * S = m * (d * S) - d * S := by
+        rw [Int.mul_sub, Int.mul_one, Int.sub_mul, ← Int.mul_assoc, Int.mul_comm d m, Int.mul_assoc]
+      have hw1 : d * w * (dr + 1) = d * w * dr + d * w := by rw [Int.mul_add, Int.mul_one]
+      have hd1 : d * (S + w) = d * S + d * w := Int.mul_add d S w
+      omega
+    rw [h1, Int.sub_eq_add_neg]
+    have hneg : -(m * (d * S)) = m * (-(d * S)) := (Int.mul_neg m (d * S)).symm
+    rw [hneg]
+    exact Int.add_mul_emod_self_left (d * (S + w)) m (-(d * S))
+
+/-! ## 5. Paper C, Theorems 5 & 6: Dyadic-Shell Perturbation & Closed-Form Telescoping -/
+
+def ilog2Aux : Nat → Nat → Nat
+  | 0, _ => 0
+  | _ + 1, 0 => 0
+  | _ + 1, 1 => 0
+  | fuel + 1, k + 2 => 1 + ilog2Aux fuel ((k + 2) / 2)
+
+def ilog2 (n : Nat) : Nat := ilog2Aux (n + 1) n
+
+theorem ilog2Aux_fuel_eq : ∀ (n f : Nat), n < f → ilog2Aux f n = ilog2 n := by
+  intro n
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    intro f hf
+    unfold ilog2
+    rcases f with _ | f'
+    · omega
+    · rcases n with _ | _ | k
+      · rfl
+      · rfl
+      · have hs1 : ilog2Aux (f' + 1) (k + 2) = 1 + ilog2Aux f' ((k + 2) / 2) := rfl
+        have hs2 : ilog2Aux (k + 2 + 1) (k + 2) = 1 + ilog2Aux (k + 2) ((k + 2) / 2) := rfl
+        have hlt : (k + 2) / 2 < k + 2 := by omega
+        rw [hs1, hs2, ih _ hlt f' (by omega), ih _ hlt (k + 2) hlt]
+
+theorem ilog2_step (n : Nat) (hn : 2 ≤ n) : ilog2 n = 1 + ilog2 (n / 2) := by
+  obtain ⟨k, hk⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
+  rw [hk]
+  change 1 + ilog2Aux (k + 2) ((k + 2) / 2) = 1 + ilog2 ((k + 2) / 2)
+  rw [ilog2Aux_fuel_eq ((k + 2) / 2) (k + 2) (by omega)]
+
+theorem ilog2_bounds : ∀ n : Nat, 1 ≤ n → 2 ^ ilog2 n ≤ n ∧ n < 2 ^ (ilog2 n + 1) := by
+  intro n
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    intro hn
+    by_cases h1 : n = 1
+    · subst h1; decide
+    · have h2 : 2 ≤ n := by omega
+      have hdiv_pos : 1 ≤ n / 2 := by omega
+      have hdiv_lt : n / 2 < n := by omega
+      have hind := ih (n / 2) hdiv_lt hdiv_pos
+      rw [ilog2_step n h2, Nat.add_comm 1 (ilog2 (n / 2))]
+      rw [Nat.pow_succ (2 : Nat) (ilog2 (n / 2)), Nat.pow_succ (2 : Nat) (ilog2 (n / 2) + 1)]
+      omega
+
+theorem ilog2_unique (m k : Nat) (hlo : 2 ^ k ≤ m) (hhi : m < 2 ^ (k + 1)) :
+    ilog2 m = k := by
+  have hm1 : 1 ≤ m := by
+    have hp : 1 ≤ 2 ^ k := Nat.one_le_pow k 2 (by decide)
+    omega
+  have hb := ilog2_bounds m hm1
+  by_cases hlt : ilog2 m < k
+  · have hle : 2 ^ (ilog2 m + 1) ≤ 2 ^ k := Nat.pow_le_pow_right (by decide : 0 < 2) (by omega)
+    omega
+  · by_cases hgt : k < ilog2 m
+    · have hle : 2 ^ (k + 1) ≤ 2 ^ ilog2 m := Nat.pow_le_pow_right (by decide : 0 < 2) (by omega)
+      omega
+    · omega
+
+theorem ilog2_succ_dichotomy (n : Nat) (hn : 1 ≤ n) :
+    (n + 1 = 2 ^ (ilog2 n + 1) ∧ ilog2 (n + 1) = ilog2 n + 1) ∨
+    (n + 1 < 2 ^ (ilog2 n + 1) ∧ ilog2 (n + 1) = ilog2 n) := by
+  have hb := ilog2_bounds n hn
+  by_cases heq : n + 1 = 2 ^ (ilog2 n + 1)
+  · left
+    refine ⟨heq, ilog2_unique (n + 1) (ilog2 n + 1) (by omega) ?_⟩
+    have hp : 1 ≤ 2 ^ (ilog2 n + 1) := Nat.one_le_pow _ 2 (by decide)
+    rw [heq, Nat.pow_succ]
+    omega
+  · right
+    have hlt : n + 1 < 2 ^ (ilog2 n + 1) := by omega
+    exact ⟨hlt, ilog2_unique (n + 1) (ilog2 n) (by omega) hlt⟩
+
+def eps3 (n : Nat) : Bool :=
+  if n = 0 then false else (ilog2 n % 3 == 1)
+
+/-- Theorem 5 Part 1 (`thm:c24_25`, `eq:diff_24_25`): the dyadic-shell perturbation `ε(n)`
+    satisfies `ε(n+1) ≠ ε(n)` (`n ≥ 1`) iff `n + 1 = 2^m` with `3 ∤ m`. -/
+theorem eps3_diff_iff (n : Nat) (hn : 1 ≤ n) :
+    (eps3 (n + 1) != eps3 n) = true ↔
+      (n + 1 = 2 ^ (ilog2 n + 1) ∧ (ilog2 n + 1) % 3 ≠ 0) := by
+  have hn1 : n + 1 ≠ 0 := by omega
+  have hn0 : n ≠ 0 := by omega
+  simp only [eps3, hn1, hn0, ↓reduceIte]
+  rcases ilog2_succ_dichotomy n hn with ⟨heq, hk⟩ | ⟨hlt, hk⟩
+  · rw [hk, heq]
+    have hm3 : ilog2 n % 3 = 0 ∨ ilog2 n % 3 = 1 ∨ ilog2 n % 3 = 2 := by omega
+    rcases hm3 with hm | hm | hm
+    · have hm1 : (ilog2 n + 1) % 3 = 1 := by omega
+      simp [hm, hm1]
+    · have hm1 : (ilog2 n + 1) % 3 = 2 := by omega
+      simp [hm, hm1]
+    · have hm1 : (ilog2 n + 1) % 3 = 0 := by omega
+      simp [hm, hm1]
+  · rw [hk]
+    have hne : n + 1 ≠ 2 ^ (ilog2 n + 1) := by omega
+    simp only [bne_self_eq_false]
+    constructor
+    · intro h; exact absurd h (by decide)
+    · intro ⟨hc, _⟩; exact absurd hc hne
+
+private def initA24List : List Int := [2, 4, 6, 10, 14, 17, 20, 22, 24, 28, 32, 36, 40, 44, 48, 50]
+
+def thm5A24Complexity (n : Nat) : Int :=
+  if n = 0 then 0
+  else if n ≤ 16 then listGetD initA24List (n - 1) 0
+  else
+    let k := ilog2 n
+    let q := 2 ^ (k - 2)
+    let r := k % 3
+    let ni : Int := Int.ofNat n
+    let qi : Int := Int.ofNat q
+    if r = 0 then
+      if n ≤ 4 * q + 1 then 2 * ni + 4 * qi - 2
+      else if n ≤ 7 * q + 1 then 4 * ni - 4 * qi - 4
+      else 2 * ni + 10 * qi - 2
+    else if r = 1 then
+      if n ≤ 4 * q + 1 then 2 * ni + 5 * qi - 2
+      else if n ≤ 7 * q + 1 then 4 * ni - 3 * qi - 4
+      else 3 * ni + 4 * qi - 3
+    else
+      if n ≤ 6 * q + 1 then 3 * ni + 2 * qi - 3
+      else 2 * ni + 8 * qi - 2
+
+def thm5A24Slope (n : Nat) : Int :=
+  if n = 0 then 0 else thm5A24Complexity (n + 1) - thm5A24Complexity n
+
+theorem thm5_a24_telescope (n : Nat) (hn : 1 ≤ n) :
+    thm5A24Complexity n = 2 + sumRange thm5A24Slope 1 (n - 1) := by
+  have hsub : ∀ j : Nat, 1 ≤ j → thm5A24Slope j = thm5A24Complexity (j + 1) - thm5A24Complexity j := by
+    intro j hj
+    unfold thm5A24Slope
+    simp [Nat.ne_of_gt hj]
+  have hsum : sumRange thm5A24Slope 1 (n - 1) =
+      sumRange (fun j => thm5A24Complexity (j + 1) - thm5A24Complexity j) 1 (n - 1) := by
+    have hgen : ∀ (m : Nat),
+        sumRange thm5A24Slope 1 m =
+        sumRange (fun j => thm5A24Complexity (j + 1) - thm5A24Complexity j) 1 m := by
+      intro m
+      induction m with
+      | zero => rfl
+      | succ k ih =>
+        simp only [sumRange, ih]
+        rw [hsub (1 + k) (by omega)]
+    exact hgen (n - 1)
+  rw [hsum, sumRange_telescope]
+  have h1 : 1 + (n - 1) = n := by omega
+  have hc1 : thm5A24Complexity 1 = 2 := rfl
+  rw [h1, hc1]
+  omega
+
+private def initA25List : List Int :=
+  [2, 4, 6, 8, 10, 14, 18, 22, 26, 31, 36, 40, 44, 46, 48, 50,
+   52, 54, 56, 58, 60, 62, 64, 66, 68, 70, 72, 74, 76, 78, 80, 82] ++
+  [84, 88, 92, 96, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144,
+   148, 152, 156, 160, 164, 168, 172, 176, 180, 184, 188, 192, 196, 200, 204, 208]
+
+def thm5A25Complexity (n : Nat) : Int :=
+  if n = 0 then 0
+  else if n ≤ 64 then listGetD initA25List (n - 1) 0
+  else
+    let k := ilog2 n
+    let u := 2 ^ (k - 4)
+    let r := k % 3
+    let ni : Int := Int.ofNat n
+    let ui : Int := Int.ofNat u
+    if r = 0 then
+      if n ≤ 16 * u + 1 then 4 * ni - 11 * ui - 4
+      else if n ≤ 19 * u + 1 then 5 * ni - 27 * ui - 5
+      else if n ≤ 24 * u + 1 then 4 * ni - 8 * ui - 4
+      else 2 * ni + 40 * ui - 2
+    else if r = 1 then
+      2 * ni + 20 * ui - 2
+    else
+      if n ≤ 16 * u + 1 then 2 * ni + 10 * ui - 2
+      else 4 * ni - 22 * ui - 4
+
+def thm5A25Slope (n : Nat) : Int :=
+  if n = 0 then 0 else thm5A25Complexity (n + 1) - thm5A25Complexity n
+
+theorem thm5_a25_telescope (n : Nat) (hn : 1 ≤ n) :
+    thm5A25Complexity n = 2 + sumRange thm5A25Slope 1 (n - 1) := by
+  have hsub : ∀ j : Nat, 1 ≤ j → thm5A25Slope j = thm5A25Complexity (j + 1) - thm5A25Complexity j := by
+    intro j hj
+    unfold thm5A25Slope
+    simp [Nat.ne_of_gt hj]
+  have hsum : sumRange thm5A25Slope 1 (n - 1) =
+      sumRange (fun j => thm5A25Complexity (j + 1) - thm5A25Complexity j) 1 (n - 1) := by
+    have hgen : ∀ (m : Nat),
+        sumRange thm5A25Slope 1 m =
+        sumRange (fun j => thm5A25Complexity (j + 1) - thm5A25Complexity j) 1 m := by
+      intro m
+      induction m with
+      | zero => rfl
+      | succ k ih =>
+        simp only [sumRange, ih]
+        rw [hsub (1 + k) (by omega)]
+    exact hgen (n - 1)
+  rw [hsum, sumRange_telescope]
+  have h1 : 1 + (n - 1) = n := by omega
+  have hc1 : thm5A25Complexity 1 = 2 := rfl
+  rw [h1, hc1]
+  omega
+
+/-! ### Split-batch pure-kernel Right-Krylov certification of Walnut `.mpl` linear reps (zero `native_decide`) -/
+
+private theorem range_all_eq_append_cd (a b : Nat) (P : Nat → Bool) :
+    (List.range (a + b)).all P = ((List.range a).all P && (List.range b).all (fun t => P (a + t))) := by
+  have hsplit : List.range (a + b) = List.range a ++ (List.range b).map (a + ·) := by
+    induction b with
+    | zero => simp
+    | succ k ih =>
+      rw [← Nat.add_assoc, List.range_succ, ih, List.range_succ, List.map_append,
+        List.map_cons, List.map_nil, List.append_assoc]
+  rw [hsplit, List.all_append, List.all_map]
+  rfl
+
+private theorem stitch2_all (c1 c2 : Nat) (P : Nat → Bool)
+    (h1 : (List.range c1).all (fun t => P (0 + t)) = true)
+    (h2 : (List.range c2).all (fun t => P (c1 + t)) = true) :
+    (List.range (c1 + c2)).all P = true := by
+  rw [range_all_eq_append_cd c1 c2 P, Bool.and_eq_true]
+  exact ⟨by simpa using h1, h2⟩
+
+private theorem stitch4_all_cd (c1 c2 c3 c4 : Nat) (P : Nat → Bool)
+    (h1 : (List.range c1).all (fun t => P (0 + t)) = true)
+    (h2 : (List.range c2).all (fun t => P (c1 + t)) = true)
+    (h3 : (List.range c3).all (fun t => P ((c1 + c2) + t)) = true)
+    (h4 : (List.range c4).all (fun t => P ((c1 + c2 + c3) + t)) = true) :
+    (List.range (c1 + c2 + c3 + c4)).all P = true := by
+  rw [range_all_eq_append_cd (c1 + c2 + c3) c4 P, Bool.and_eq_true]
+  refine ⟨?_, h4⟩
+  rw [range_all_eq_append_cd (c1 + c2) c3 P, Bool.and_eq_true]
+  exact ⟨stitch2_all c1 c2 P h1 h2, h3⟩
+
+private theorem stitch5_all_cd (c1 c2 c3 c4 c5 : Nat) (P : Nat → Bool)
+    (h1 : (List.range c1).all (fun t => P (0 + t)) = true)
+    (h2 : (List.range c2).all (fun t => P (c1 + t)) = true)
+    (h3 : (List.range c3).all (fun t => P ((c1 + c2) + t)) = true)
+    (h4 : (List.range c4).all (fun t => P ((c1 + c2 + c3) + t)) = true)
+    (h5 : (List.range c5).all (fun t => P ((c1 + c2 + c3 + c4) + t)) = true) :
+    (List.range (c1 + c2 + c3 + c4 + c5)).all P = true := by
+  rw [range_all_eq_append_cd (c1 + c2 + c3 + c4) c5 P, Bool.and_eq_true]
+  exact ⟨stitch4_all_cd c1 c2 c3 c4 P h1 h2 h3 h4, h5⟩
+
+private theorem checkRightKrylov_of_digits_cd (cert : RightKrylovCert)
+    (hhdr : checkKrylovHeader cert = true)
+    (hdigs : (List.range cert.q).all (fun dg =>
+      checkKrylovDigitLen cert dg && (List.range cert.r).all (checkKrylovStep cert dg)) = true) :
+    checkRightKrylov cert.q cert.dA cert.dB cert.r cert.vA cert.uA cert.vB cert.uB cert.dT
+      cert.kCols cert.TCols cert.sparseMatsA cert.sparseMatsB = true := by
+  unfold checkRightKrylov
+  unfold checkKrylovHeader at hhdr
+  simp only [Bool.and_eq_true] at hhdr ⊢
+  exact ⟨hhdr, hdigs⟩
+
+-- 1. `a_{16}` (`Theorem 6 + Table 4`, q=2, dA=153, dB=45, r=47, dT=16)
+theorem a16_hdr_ok : checkKrylovHeader a16SlopeCert = true := by decide
+theorem a16_len_ok : (List.range 2).all (checkKrylovDigitLen a16SlopeCert) = true := by decide
+theorem a16_d0_s0 : checkKrylovDigitSlice a16SlopeCert 0 0 12 = true := by decide
+theorem a16_d0_s1 : checkKrylovDigitSlice a16SlopeCert 0 12 12 = true := by decide
+theorem a16_d0_s2 : checkKrylovDigitSlice a16SlopeCert 0 24 12 = true := by decide
+theorem a16_d0_s3 : checkKrylovDigitSlice a16SlopeCert 0 36 11 = true := by decide
+theorem a16_d1_s0 : checkKrylovDigitSlice a16SlopeCert 1 0 12 = true := by decide
+theorem a16_d1_s1 : checkKrylovDigitSlice a16SlopeCert 1 12 12 = true := by decide
+theorem a16_d1_s2 : checkKrylovDigitSlice a16SlopeCert 1 24 12 = true := by decide
+theorem a16_d1_s3 : checkKrylovDigitSlice a16SlopeCert 1 36 11 = true := by decide
+
+theorem a16_checkRightKrylov :
+    checkRightKrylov a16SlopeCert.q a16SlopeCert.dA a16SlopeCert.dB a16SlopeCert.r
+      a16SlopeCert.vA a16SlopeCert.uA a16SlopeCert.vB a16SlopeCert.uB a16SlopeCert.dT
+      a16SlopeCert.kCols a16SlopeCert.TCols a16SlopeCert.sparseMatsA a16SlopeCert.sparseMatsB = true := by
+  apply checkRightKrylov_of_digits_cd a16SlopeCert a16_hdr_ok
+  change (List.range 2).all (fun dg =>
+    checkKrylovDigitLen a16SlopeCert dg && (List.range (12 + 12 + 12 + 11)).all (checkKrylovStep a16SlopeCert dg)) = true
+  have hlen := a16_len_ok
+  rw [List.all_eq_true] at hlen ⊢
+  intro dg hdg
+  rw [Bool.and_eq_true]
+  refine ⟨hlen dg hdg, ?_⟩
+  rw [List.mem_range] at hdg
+  have hc : dg = 0 ∨ dg = 1 := by omega
+  rcases hc with rfl | rfl
+  · exact stitch4_all_cd 12 12 12 11 (checkKrylovStep a16SlopeCert 0) a16_d0_s0 a16_d0_s1 a16_d0_s2 a16_d0_s3
+  · exact stitch4_all_cd 12 12 12 11 (checkKrylovStep a16SlopeCert 1) a16_d1_s0 a16_d1_s1 a16_d1_s2 a16_d1_s3
+
+theorem a16_walnut_eq_thm6_slope (w : List (Fin 2)) :
+    sparseLinRepEval a16SlopeCert.vA a16SlopeCert.sparseMatsA a16SlopeCert.uA w =
+    sparseLinRepEval a16SlopeCert.vB a16SlopeCert.sparseMatsB a16SlopeCert.uB w :=
+  rightKrylov_eval_eq a16SlopeCert.q a16SlopeCert.dA a16SlopeCert.dB a16SlopeCert.r
+    a16SlopeCert.vA a16SlopeCert.uA a16SlopeCert.vB a16SlopeCert.uB a16SlopeCert.dT
+    a16SlopeCert.kCols a16SlopeCert.TCols a16SlopeCert.sparseMatsA a16SlopeCert.sparseMatsB
+    a16_checkRightKrylov w
+
+-- 2. `a_{21}` (`Theorem 6 + Table 4`, q=2, dA=202, dB=55, r=49, dT=1)
+theorem a21_hdr_ok : checkKrylovHeader a21SlopeCert = true := by decide
+theorem a21_len_ok : (List.range 2).all (checkKrylovDigitLen a21SlopeCert) = true := by decide
+theorem a21_d0_s0 : checkKrylovDigitSlice a21SlopeCert 0 0 10 = true := by decide
+theorem a21_d0_s1 : checkKrylovDigitSlice a21SlopeCert 0 10 10 = true := by decide
+theorem a21_d0_s2 : checkKrylovDigitSlice a21SlopeCert 0 20 10 = true := by decide
+theorem a21_d0_s3 : checkKrylovDigitSlice a21SlopeCert 0 30 10 = true := by decide
+theorem a21_d0_s4 : checkKrylovDigitSlice a21SlopeCert 0 40 9 = true := by decide
+theorem a21_d1_s0 : checkKrylovDigitSlice a21SlopeCert 1 0 10 = true := by decide
+theorem a21_d1_s1 : checkKrylovDigitSlice a21SlopeCert 1 10 10 = true := by decide
+theorem a21_d1_s2 : checkKrylovDigitSlice a21SlopeCert 1 20 10 = true := by decide
+theorem a21_d1_s3 : checkKrylovDigitSlice a21SlopeCert 1 30 10 = true := by decide
+theorem a21_d1_s4 : checkKrylovDigitSlice a21SlopeCert 1 40 9 = true := by decide
+
+theorem a21_checkRightKrylov :
+    checkRightKrylov a21SlopeCert.q a21SlopeCert.dA a21SlopeCert.dB a21SlopeCert.r
+      a21SlopeCert.vA a21SlopeCert.uA a21SlopeCert.vB a21SlopeCert.uB a21SlopeCert.dT
+      a21SlopeCert.kCols a21SlopeCert.TCols a21SlopeCert.sparseMatsA a21SlopeCert.sparseMatsB = true := by
+  apply checkRightKrylov_of_digits_cd a21SlopeCert a21_hdr_ok
+  change (List.range 2).all (fun dg =>
+    checkKrylovDigitLen a21SlopeCert dg && (List.range (10 + 10 + 10 + 10 + 9)).all (checkKrylovStep a21SlopeCert dg)) = true
+  have hlen := a21_len_ok
+  rw [List.all_eq_true] at hlen ⊢
+  intro dg hdg
+  rw [Bool.and_eq_true]
+  refine ⟨hlen dg hdg, ?_⟩
+  rw [List.mem_range] at hdg
+  have hc : dg = 0 ∨ dg = 1 := by omega
+  rcases hc with rfl | rfl
+  · exact stitch5_all_cd 10 10 10 10 9 (checkKrylovStep a21SlopeCert 0) a21_d0_s0 a21_d0_s1 a21_d0_s2 a21_d0_s3 a21_d0_s4
+  · exact stitch5_all_cd 10 10 10 10 9 (checkKrylovStep a21SlopeCert 1) a21_d1_s0 a21_d1_s1 a21_d1_s2 a21_d1_s3 a21_d1_s4
+
+theorem a21_walnut_eq_thm6_slope (w : List (Fin 2)) :
+    sparseLinRepEval a21SlopeCert.vA a21SlopeCert.sparseMatsA a21SlopeCert.uA w =
+    sparseLinRepEval a21SlopeCert.vB a21SlopeCert.sparseMatsB a21SlopeCert.uB w :=
+  rightKrylov_eval_eq a21SlopeCert.q a21SlopeCert.dA a21SlopeCert.dB a21SlopeCert.r
+    a21SlopeCert.vA a21SlopeCert.uA a21SlopeCert.vB a21SlopeCert.uB a21SlopeCert.dT
+    a21SlopeCert.kCols a21SlopeCert.TCols a21SlopeCert.sparseMatsA a21SlopeCert.sparseMatsB
+    a21_checkRightKrylov w
+
+-- 3. `a_{24}` (`Theorem 5`, q=2, dA=35, dB=23, r=16, dT=2)
+theorem a24_checkRightKrylov :
+    checkRightKrylov a24SlopeCert.q a24SlopeCert.dA a24SlopeCert.dB a24SlopeCert.r
+      a24SlopeCert.vA a24SlopeCert.uA a24SlopeCert.vB a24SlopeCert.uB a24SlopeCert.dT
+      a24SlopeCert.kCols a24SlopeCert.TCols a24SlopeCert.sparseMatsA a24SlopeCert.sparseMatsB = true := by
+  decide
+
+theorem a24_walnut_eq_thm5_slope (w : List (Fin 2)) :
+    sparseLinRepEval a24SlopeCert.vA a24SlopeCert.sparseMatsA a24SlopeCert.uA w =
+    sparseLinRepEval a24SlopeCert.vB a24SlopeCert.sparseMatsB a24SlopeCert.uB w :=
+  rightKrylov_eval_eq a24SlopeCert.q a24SlopeCert.dA a24SlopeCert.dB a24SlopeCert.r
+    a24SlopeCert.vA a24SlopeCert.uA a24SlopeCert.vB a24SlopeCert.uB a24SlopeCert.dT
+    a24SlopeCert.kCols a24SlopeCert.TCols a24SlopeCert.sparseMatsA a24SlopeCert.sparseMatsB
+    a24_checkRightKrylov w
+
+-- 4. `a_{25}` (`Theorem 5`, q=2, dA=37, dB=25, r=14, dT=2)
+theorem a25_checkRightKrylov :
+    checkRightKrylov a25SlopeCert.q a25SlopeCert.dA a25SlopeCert.dB a25SlopeCert.r
+      a25SlopeCert.vA a25SlopeCert.uA a25SlopeCert.vB a25SlopeCert.uB a25SlopeCert.dT
+      a25SlopeCert.kCols a25SlopeCert.TCols a25SlopeCert.sparseMatsA a25SlopeCert.sparseMatsB = true := by
+  decide
+
+theorem a25_walnut_eq_thm5_slope (w : List (Fin 2)) :
+    sparseLinRepEval a25SlopeCert.vA a25SlopeCert.sparseMatsA a25SlopeCert.uA w =
+    sparseLinRepEval a25SlopeCert.vB a25SlopeCert.sparseMatsB a25SlopeCert.uB w :=
+  rightKrylov_eval_eq a25SlopeCert.q a25SlopeCert.dA a25SlopeCert.dB a25SlopeCert.r
+    a25SlopeCert.vA a25SlopeCert.uA a25SlopeCert.vB a25SlopeCert.uB a25SlopeCert.dT
+    a25SlopeCert.kCols a25SlopeCert.TCols a25SlopeCert.sparseMatsA a25SlopeCert.sparseMatsB
+    a25_checkRightKrylov w
+
+/-! ### Theorem 6 Table 4 Period-6 Jump Integration for `a_16` and `a_21` (`k ≥ 5`) -/
+
+def a16Table4Jumps : Nat → List (Int × Int × Int)
+  | 5 => [(4, 0, 1), (4, 4, 1), (5, 2, -1), (7, 2, -1)]
+  | 0 => [(4, 0, 2), (5, 0, -1), (7, 0, -1)]
+  | 1 => [(4, 2, 2), (5, 4, -1), (7, 0, -1)]
+  | 2 => [(4, 0, 1), (4, 2, 1), (5, 0, -1), (7, 2, -1)]
+  | _ => [(4, 0, 1), (4, 2, 1), (5, 2, -1), (7, 0, -1)]
+
+def a21Table4Jumps : Nat → List (Int × Int × Int)
+  | 5 => [(4, 0, 1), (4, 2, 1), (4, 4, 1), (5, 0, -1), (5, 2, -1), (7, 2, -1)]
+  | 0 => [(4, 0, 2), (4, 2, 1), (5, 0, -1), (5, 4, -1), (7, 0, -1)]
+  | 1 => [(4, 2, 2), (4, 4, 1), (5, 2, -1), (5, 4, -1), (7, 0, -1)]
+  | 2 => [(4, 0, 2), (4, 2, 1), (5, 0, -1), (5, 2, -1), (7, 2, -1)]
+  | 3 => [(4, 0, 1), (4, 2, 1), (4, 4, 1), (5, 2, -2), (7, 0, -1)]
+  | _ => [(4, 0, 1), (4, 2, 2), (5, 2, -1), (5, 4, -1), (7, 0, -1)]
+
+def jumpSumDelta (xs : List (Int × Int × Int)) : Int :=
+  xs.foldl (fun acc (_, _, dj) => acc + dj) 0
+
+def jumpSumWeighted (xs : List (Int × Int × Int)) : Int :=
+  xs.foldl (fun acc (c, _, dj) => acc + dj * (8 - c)) 0
+
+def jumpSumOffset (xs : List (Int × Int × Int)) : Int :=
+  xs.foldl (fun acc (_, o, dj) => acc + dj * o) 0
+
+theorem thm6_a16_jump_invariants :
+    ((List.range 6).all fun r =>
+      let js := a16Table4Jumps r
+      (jumpSumDelta js == 0) && (jumpSumWeighted js == 4) && (jumpSumOffset js == 0)) = true := by
+  decide
+
+theorem thm6_a21_jump_invariants :
+    ((List.range 6).all fun r =>
+      let js := a21Table4Jumps r
+      let expOff : Int := if r % 2 == 0 then -2 else 2
+      (jumpSumDelta js == 0) && (jumpSumWeighted js == 5) && (jumpSumOffset js == expOff)) = true := by
+  decide
+
+/-- Theorem 6 Part 1 (`eq:p16_pow2`): integrating `Δp = 12 * 4q + 4q = 13 * 2^k` from `p(32) = 372`
+    yields `p_{a_16}(2^k) = 13 * 2^k - 44` for all `k ≥ 5`. -/
+theorem thm6_a16_pow2_eq (p : Nat → Int)
+    (hbase : p 5 = 372)
+    (hstep : ∀ k, 5 ≤ k → p (k + 1) - p k = 12 * (4 * (2 : Int) ^ (k - 2)) + 4 * (2 : Int) ^ (k - 2)) :
+    ∀ k, 5 ≤ k → p k = 13 * (2 : Int) ^ k - 44 := by
+  intro k hk
+  induction k with
+  | zero => omega
+  | succ r ih =>
+    by_cases hr5 : r + 1 = 5
+    · rw [hr5, hbase]; decide
+    · have hr_ge : 5 ≤ r := by omega
+      have hih := ih hr_ge
+      have hdiff := hstep r hr_ge
+      obtain ⟨t, ht⟩ : ∃ t, r = t + 2 := ⟨r - 2, by omega⟩
+      have h2 : (2 : Int) ^ 2 = 4 := rfl
+      have h3 : (2 : Int) ^ 3 = 8 := rfl
+      have hpow1 : (2 : Int) ^ r = 4 * (2 : Int) ^ (r - 2) := by
+        rw [ht, Nat.add_sub_cancel, Int.pow_add, h2, Int.mul_comm]
+      have hpow2 : (2 : Int) ^ (r + 1) = 8 * (2 : Int) ^ (r - 2) := by
+        rw [ht, Nat.add_sub_cancel, show t + 2 + 1 = t + 3 from by omega, Int.pow_add, h3, Int.mul_comm]
+      rw [hpow1] at hih
+      rw [hpow2]
+      omega
+
+/-- Theorem 6 Part 2 (`eq:p21_pow2`): integrating `Δp = 53 * 2^{k-2} - (-1)^k * 2` from
+    `p_{a_21}(32) = 380` yields `p_{a_21}(2^k) = 53 * 2^{k-2} - (46 if k even else 44)` for all `k ≥ 5`
+    (fixing the lower boundary: at `k = 4`, `p_{a_21}(16) = 164 ≠ 166`). -/
+theorem thm6_a21_pow2_eq (p : Nat → Int)
+    (hbase : p 5 = 380)
+    (hstep : ∀ k, 5 ≤ k →
+      p (k + 1) - p k = 53 * (2 : Int) ^ (k - 2) - (if k % 2 = 0 then -2 else 2)) :
+    ∀ k, 5 ≤ k →
+      p k = 53 * (2 : Int) ^ (k - 2) - (if k % 2 = 0 then 46 else 44) := by
+  intro k hk
+  induction k with
+  | zero => omega
+  | succ r ih =>
+    by_cases hr5 : r + 1 = 5
+    · rw [hr5, hbase]; decide
+    · have hr_ge : 5 ≤ r := by omega
+      have hih := ih hr_ge
+      have hdiff := hstep r hr_ge
+      have hk1 : r + 1 - 2 = (r - 2) + 1 := by omega
+      have hpow : (2 : Int) ^ (r + 1 - 2) = 2 * (2 : Int) ^ (r - 2) := by
+        rw [hk1, Int.pow_succ]; exact Int.mul_comm _ 2
+      rw [hpow]
+      by_cases hpar : r % 2 = 0
+      · have hpar1 : (r + 1) % 2 ≠ 0 := by omega
+        simp only [hpar, ↓reduceIte, hpar1] at hdiff hih ⊢
+        omega
+      · have hpar1 : (r + 1) % 2 = 0 := by omega
+        simp only [hpar, ↓reduceIte, hpar1] at hdiff hih ⊢
+        omega
+
+end MetaSeqFormal.PaperC

@@ -1,0 +1,233 @@
+{
+  "metaseq_tests": {
+    "duration_s": 45.19,
+    "passed": true
+  },
+  "polytope_and_latex_audit": {
+    "paper_b_duration_s": 0.29,
+    "paper_cd_duration_s": 5.21,
+    "findings": {
+      "open_findings_count": 0,
+      "paper_a_findings": [],
+      "paper_b_findings": [],
+      "paper_c_findings": [],
+      "paper_d_findings": [],
+      "resolved_findings": [
+        {
+          "id": "PB-1",
+          "location": "Paper_B/main.tex line 617 (eq:v1_mats row 4 of A_0^(V1))",
+          "status": "fixed_in_manuscript",
+          "fix": "Corrected printed row [-1, -1, 4, -1, 0] to exact [-3/2, -3/2, 9/2, -1, 1/2]."
+        },
+        {
+          "id": "PB-2",
+          "location": "Paper_B/main.tex line 637 (proof of Theorem 8, Z(1))",
+          "status": "fixed_in_manuscript",
+          "fix": "Corrected Z(1) = (1, 4, 10, 13, 25)^T to exact (1, 4, 10, 13, 13)^T."
+        },
+        {
+          "id": "PC-1",
+          "location": "Paper_C/main.tex lines 372-379 (thm:c16_21 Part 2, eq:p21_pow2)",
+          "status": "fixed_in_manuscript",
+          "fix": "Clarified |RS_{a21}(2^k)| = 12 for k >= 4 (with p_{a21}(16) = 164) and eq:p21_pow2 valid for all k >= 5."
+        },
+        {
+          "id": "PC-2",
+          "location": "Paper_C/main.tex lines 327 & 358 (prose around thm:c24_25)",
+          "status": "fixed_in_manuscript",
+          "fix": "Clarified 2-to-1 lifting on M2/a19 vs shell-parity-pinned 1-to-1 boundary lifting on a24/a25."
+        },
+        {
+          "id": "PC-3",
+          "location": "Paper_C/main.tex lines 170, 176, 178, 227, 387",
+          "status": "fixed_in_manuscript",
+          "fix": "Replaced all 5 informal inline working remarks with polished mathematical prose."
+        },
+        {
+          "id": "PC-4",
+          "location": "Paper_C/main.tex line 386 (proof of thm:c16_21 Part 2)",
+          "status": "fixed_in_manuscript",
+          "fix": "Corrected weighted jump sum 1 -> 5, offset sign -(-1)^k*2, and delta p = 12*4q + 5q + (-1)^k*2 = (53/4)*2^k + (-1)^k*2."
+        },
+        {
+          "id": "PD-1",
+          "location": "Paper_D/main.tex line 165 (Table 2, TernaryCarry row)",
+          "status": "fixed_in_manuscript",
+          "fix": "Corrected (M, N) = (1, 1) to exact (2, 2)."
+        },
+        {
+          "id": "PD-2",
+          "location": "metaseq/metaseq/walnut.py & metaseq/examples/walnut_exports/queries.txt",
+          "status": "fixed_in_metaseq",
+          "fix": "Added [strategy * BRZ-CCLS] to exported periodicity predicates and bounded periodicity handling when exact LSB kernel > 256 states."
+        }
+      ]
+    }
+  },
+  "walnut": {
+    "ab_duration_s": 10.81,
+    "cd_duration_s": 156.77,
+    "ab_results": {
+      "paper_a_assertions": {
+        "nb9_rec": true,
+        "nb9_aperiodic": false,
+        "row1_rec": true,
+        "row1_bal": true,
+        "qseq_rec": true,
+        "qseq_bal": true,
+        "m1_rec": true,
+        "m1_bal": true,
+        "row12_rec": true,
+        "row12_bal": true,
+        "row19_rec": true,
+        "row19_bal": true,
+        "m2_rec": true,
+        "m2_bal": true,
+        "row24_rec": true,
+        "row24_bal": true,
+        "row25_rec": true,
+        "row25_bal": true,
+        "prop1_row1_neq_tm": true,
+        "prop1_row12_eq_q": true,
+        "thm5_r19": true,
+        "thm5_r20": true,
+        "thm5_r24": true,
+        "thm5_r25": true,
+        "lem4_xm1_sync15": true,
+        "lem4_xm1_sync14": false,
+        "lem4_m1_sync29": true,
+        "lem4_m1_sync28": false,
+        "prop3_b3_rec": true,
+        "prop3_b3_bal": true,
+        "prop3_b3_aperiodic": false,
+        "thm9_m2m3_rec": true,
+        "thm9_m2m3_aperiodic": false,
+        "thm9_m2m4_rec": true
+      },
+      "paper_b_assertions": {
+        "lem4_b2par_rec": true,
+        "lem4_b2_k1": true,
+        "lem4_b2_k2": true,
+        "lem4_b2_k3": true,
+        "lem4_b2_k4": true,
+        "thm6_w3par_rec": true,
+        "thm6_w3_even_v2": true,
+        "thm8_v1par_rec": true,
+        "thm8_v1_eq_tm": true,
+        "lem2_st2_rec": true,
+        "lem2_st2_freeze": true,
+        "lem2_st3_rec": true,
+        "lem2_st3_freeze": true
+      },
+      "mpl_certificates": {
+        "m1_slope": {
+          "walnut_dim": 96,
+          "thm6_dim": 55,
+          "krylov_dim": 39,
+          "dT": 1
+        },
+        "m2m3_comp": {
+          "walnut_dim": 130,
+          "thm11_dim": 117,
+          "krylov_dim": 41,
+          "dT": 1746800640
+        },
+        "m2_slope_dim": 28
+      }
+    },
+    "cd_results": {
+      "paper_d_assertions": {
+        "M1_periodic": false,
+        "M1_eq_factors": false,
+        "M1_bal": true,
+        "M1_bal_explicit": true,
+        "M2_periodic": false,
+        "M2_eq_factors": false,
+        "M2_bal": true,
+        "M2_bal_explicit": true,
+        "NB9_periodic": false,
+        "NB9_eq_factors": false,
+        "NB9_not_bal": false,
+        "ModStern3_eq_factors": false,
+        "modstern3_rec": true,
+        "modstern3_pow2_one": true,
+        "modstern3_freeze": true,
+        "modstern3_has_zero": true,
+        "modstern2_rec": true,
+        "modstern2_periodic": false,
+        "depth2bin_rec": true,
+        "depth2bin_periodic": false
+      },
+      "paper_c_assertions": {
+        "thm5_diff_24": true,
+        "thm5_diff_25": true,
+        "row16_rec": true,
+        "row16_bal": true,
+        "row21_rec": true,
+        "row21_bal": true,
+        "thm6_x16_sync15": true,
+        "thm6_x16_sync14": false,
+        "thm6_a16_sync15": true,
+        "thm6_a16_sync14": false,
+        "thm6_x21_sync15": true,
+        "thm6_x21_sync14": false,
+        "thm6_a21_sync15": true,
+        "thm6_a21_sync14": false,
+        "thm3_a2_morph_eq": true,
+        "thm4_pell3_rec": true,
+        "thm4_pell3_aperiodic": false,
+        "thm4_degfib_rec": true,
+        "thm4_degfib_aperiodic": false
+      },
+      "paper_c_mpl_certificates": {
+        "a16SlopeCert": {
+          "walnut_dim": 153,
+          "closed_form_dim": 45,
+          "krylov_dim": 47,
+          "dT": 16
+        },
+        "a21SlopeCert": {
+          "walnut_dim": 202,
+          "closed_form_dim": 55,
+          "krylov_dim": 49,
+          "dT": 1
+        },
+        "a24SlopeCert": {
+          "walnut_dim": 35,
+          "closed_form_dim": 23,
+          "krylov_dim": 16,
+          "dT": 2
+        },
+        "a25SlopeCert": {
+          "walnut_dim": 37,
+          "closed_form_dim": 25,
+          "krylov_dim": 14,
+          "dT": 2
+        }
+      }
+    }
+  },
+  "lean4": {
+    "build_duration_s": 1.02,
+    "axiom_audit_duration_s": 2.52,
+    "hygiene": {
+      "files": 13,
+      "sorry": 0,
+      "native_decide": 0,
+      "axiom_decl": 0,
+      "unused_binders": 0,
+      "public_theorems": 306
+    },
+    "audited_theorem_count": 306,
+    "axiom_free_theorem_count": 15,
+    "standard_axiom_theorem_count": 291,
+    "axioms_observed": [
+      "Classical.choice",
+      "Quot.sound",
+      "propext"
+    ],
+    "allowed_axioms_only": true,
+    "sorryAx_count": 0,
+    "ofReduceBool_count": 0
+  }
+}

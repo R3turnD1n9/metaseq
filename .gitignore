@@ -1,0 +1,27 @@
+# Manuscripts, backups, and working notes
+/Paper_*/
+/arxiv_exports/
+/.polish/
+/pp/
+/style/
+/style.zip
+/plan_paper_*.md
+/problems.md
+/synthesis_AB.md
+/formal_verification/REPORT_FORMAL_VERIFICATION.md
+/formal_verification/latex_audit_findings.json
+
+# Tool binaries, caches, and build outputs
+/formal_verification/.tools/
+/formal_verification/lean4/.lake/
+/formal_verification/lean4/build/
+/formal_verification/walnut/work/
+/formal_verification/walnut/Result/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+*.log
+.DS_Store

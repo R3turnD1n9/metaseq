@@ -1,0 +1,29 @@
+# Paper D Round-Trip Verification of metaseq/examples/walnut_exports/ & Suite 1
+eval M1_periodic "?msd_2 Ep (p >= 1) & En0 Am (m >= n0) => M1[m] = M1[m+p]":
+eval M1_eq_factors "?msd_2 Ai Aj M1[i] = M1[j]":
+eval M1_bal "?msd_2 An (M1[2*n] + M1[2*n+1] = 1)":
+eval M1_bal_explicit "?msd_2 An ((M1[2*n]=@0 & M1[2*n+1]=@1) | (M1[2*n]=@1 & M1[2*n+1]=@0))":
+
+eval M2_periodic "?msd_2 Ep (p >= 1) & En0 Am (m >= n0) => M2[m] = M2[m+p]":
+eval M2_eq_factors "?msd_2 Ai Aj M2[i] = M2[j]":
+eval M2_bal "?msd_2 An (M2[2*n] + M2[2*n+1] = 1)":
+eval M2_bal_explicit "?msd_2 An ((M2[2*n]=@0 & M2[2*n+1]=@1) | (M2[2*n]=@1 & M2[2*n+1]=@0))":
+
+[strategy * BRZ-CCLS]eval NB9_periodic "?msd_2 Ep (p >= 1) & En0 Am (m >= n0) => NB9[m] = NB9[m+p]":
+eval NB9_eq_factors "?msd_2 Ai Aj NB9[i] = NB9[j]":
+eval NB9_not_bal "?msd_2 An ((NB9[2*n]=@0 & NB9[2*n+1]=@1) | (NB9[2*n]=@1 & NB9[2*n+1]=@0))":
+
+# ModStern3 (15 MSB states, 984 LSB kernel states): verify defining recurrence, non-constancy,
+# and structural freezing + pow2-nonzero certificate (which implies non-ultimate-periodicity in Lean 4!)
+reg is_pow2 msd_2 "0*10*":
+eval ModStern3_eq_factors "?msd_2 Ai Aj ModStern3[i] = ModStern3[j]":
+eval modstern3_rec "?msd_2 ModStern3[0]=@0 & ModStern3[1]=@1 & (An (n >= 1) => (ModStern3[2*n]=ModStern3[n] & ((ModStern3[n]=@0 => ModStern3[2*n+1]=@0) & (ModStern3[n]=@1 => ((ModStern3[n+1]=@0 => ModStern3[2*n+1]=@1) & (ModStern3[n+1]=@1 => ModStern3[2*n+1]=@2) & (ModStern3[n+1]=@2 => ModStern3[2*n+1]=@0))) & (ModStern3[n]=@2 => ((ModStern3[n+2]=@0 => ModStern3[2*n+1]=@2) & (ModStern3[n+2]=@1 => ModStern3[2*n+1]=@0) & (ModStern3[n+2]=@2 => ModStern3[2*n+1]=@1))))))":
+eval modstern3_pow2_one "?msd_2 An ($is_pow2(n) => ModStern3[n]=@1)":
+eval modstern3_freeze "?msd_2 An ((n >= 1 & ModStern3[n]=@0) => (ModStern3[2*n]=@0 & ModStern3[2*n+1]=@0))":
+eval modstern3_has_zero "?msd_2 En (n >= 1 & ModStern3[n]=@0)":
+
+eval modstern2_rec "?msd_2 MODSTERN2[0]=@0 & MODSTERN2[1]=@1 & (An (n >= 1) => (MODSTERN2[2*n]=MODSTERN2[n] & ((MODSTERN2[n]=@0 => MODSTERN2[2*n+1]=@0) & (MODSTERN2[n]=@1 => MODSTERN2[2*n+1]!=MODSTERN2[n+1]))))":
+[strategy * BRZ-CCLS]eval modstern2_periodic "?msd_2 Ep (p >= 1) & En0 Am (m >= n0) => MODSTERN2[m] = MODSTERN2[m+p]":
+eval depth2bin_rec "?msd_2 DEPTH2BIN[0]=@0 & DEPTH2BIN[1]=@1 & DEPTH2BIN[2]=@1 & DEPTH2BIN[3]=@0 & DEPTH2BIN[4]=@1 & DEPTH2BIN[5]=@0 & (An (n >= 3) => ((((DEPTH2BIN[n-2]=@0 & DEPTH2BIN[n-1]=@0) => DEPTH2BIN[2*n]=DEPTH2BIN[n]) & ((DEPTH2BIN[n-2]=@0 & DEPTH2BIN[n-1]=@1) => DEPTH2BIN[2*n]=DEPTH2BIN[n-1]) & (DEPTH2BIN[n-2]=@1 => DEPTH2BIN[2*n]=DEPTH2BIN[n-1])) & (((DEPTH2BIN[n-1]=@0 & DEPTH2BIN[n]=@0) => DEPTH2BIN[2*n+1]!=DEPTH2BIN[n]) & ((DEPTH2BIN[n-1]=@0 & DEPTH2BIN[n]=@1) => DEPTH2BIN[2*n+1]!=DEPTH2BIN[n+1]) & (DEPTH2BIN[n-1]=@1 => DEPTH2BIN[2*n+1]!=DEPTH2BIN[n+1]))))":
+[strategy * BRZ-CCLS]eval depth2bin_periodic "?msd_2 Ep (p >= 1) & En0 Am (m >= n0) => DEPTH2BIN[m] = DEPTH2BIN[m+p]":
+exit;

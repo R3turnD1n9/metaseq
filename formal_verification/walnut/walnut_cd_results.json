@@ -1,0 +1,71 @@
+{
+  "paper_d_assertions": {
+    "M1_periodic": false,
+    "M1_eq_factors": false,
+    "M1_bal": true,
+    "M1_bal_explicit": true,
+    "M2_periodic": false,
+    "M2_eq_factors": false,
+    "M2_bal": true,
+    "M2_bal_explicit": true,
+    "NB9_periodic": false,
+    "NB9_eq_factors": false,
+    "NB9_not_bal": false,
+    "ModStern3_eq_factors": false,
+    "modstern3_rec": true,
+    "modstern3_pow2_one": true,
+    "modstern3_freeze": true,
+    "modstern3_has_zero": true,
+    "modstern2_rec": true,
+    "modstern2_periodic": false,
+    "depth2bin_rec": true,
+    "depth2bin_periodic": false
+  },
+  "paper_c_assertions": {
+    "thm5_diff_24": true,
+    "thm5_diff_25": true,
+    "row16_rec": true,
+    "row16_bal": true,
+    "row21_rec": true,
+    "row21_bal": true,
+    "thm6_x16_sync15": true,
+    "thm6_x16_sync14": false,
+    "thm6_a16_sync15": true,
+    "thm6_a16_sync14": false,
+    "thm6_x21_sync15": true,
+    "thm6_x21_sync14": false,
+    "thm6_a21_sync15": true,
+    "thm6_a21_sync14": false,
+    "thm3_a2_morph_eq": true,
+    "thm4_pell3_rec": true,
+    "thm4_pell3_aperiodic": false,
+    "thm4_degfib_rec": true,
+    "thm4_degfib_aperiodic": false
+  },
+  "paper_c_mpl_certificates": {
+    "a16SlopeCert": {
+      "walnut_dim": 153,
+      "closed_form_dim": 45,
+      "krylov_dim": 47,
+      "dT": 16
+    },
+    "a21SlopeCert": {
+      "walnut_dim": 202,
+      "closed_form_dim": 55,
+      "krylov_dim": 49,
+      "dT": 1
+    },
+    "a24SlopeCert": {
+      "walnut_dim": 35,
+      "closed_form_dim": 23,
+      "krylov_dim": 16,
+      "dT": 2
+    },
+    "a25SlopeCert": {
+      "walnut_dim": 37,
+      "closed_form_dim": 25,
+      "krylov_dim": 14,
+      "dT": 2
+    }
+  }
+}

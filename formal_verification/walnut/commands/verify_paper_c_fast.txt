@@ -1,0 +1,39 @@
+# Paper C Fast First-Order Verification Suite (Theorems 3, 4, 5, 6)
+# 1. Theorem 5 Part 1: Exact dyadic-shell ruler first-difference identity (eq:diff_24_25)
+reg pow2m1_not3 msd_2 "0*1(111)*|0*11(111)*":
+eval thm5_diff_24 "?msd_2 An (((ROW24[n+1] != ROW24[n]) <=> (M2[n+1] != M2[n])) <=> ~$pow2m1_not3(n))":
+eval thm5_diff_25 "?msd_2 An (((ROW25[n+1] != ROW25[n]) <=> (ROW19[n+1] != ROW19[n])) <=> ~$pow2m1_not3(n))":
+
+# 2. Theorem 6 Parts 1 & 2: S4 families ROW16 and ROW21 recurrences, balance, and sharp mod-4 sync at 15 vs 14
+eval row16_rec "?msd_2 ROW16[0]=@0 & ROW16[1]=@1 & (An (ROW16[4*n+2] = ROW16[n]) & (ROW16[4*n+3] != ROW16[n])) & (An (n >= 1) => (((ROW16[n] = @0 => ROW16[4*n] = ROW16[2*n + 0]) & (ROW16[n] = @1 => ROW16[4*n] = ROW16[2*n + 1])) & ((ROW16[n] = @0 => ROW16[4*n+1] != ROW16[2*n + 0]) & (ROW16[n] = @1 => ROW16[4*n+1] != ROW16[2*n + 1]))))":
+eval row16_bal "?msd_2 An (ROW16[n]=@0 | ROW16[n]=@1) & (ROW16[2*n] != ROW16[2*n+1])":
+eval row21_rec "?msd_2 ROW21[0]=@0 & ROW21[1]=@1 & (An (ROW21[4*n+2] = ROW21[n]) & (ROW21[4*n+3] != ROW21[n])) & (An (n >= 1) => (((ROW21[n] = @0 => ROW21[4*n] = ROW21[2*n + 1]) & (ROW21[n] = @1 => ROW21[4*n] = ROW21[2*n + 0])) & ((ROW21[n] = @0 => ROW21[4*n+1] != ROW21[2*n + 1]) & (ROW21[n] = @1 => ROW21[4*n+1] != ROW21[2*n + 0]))))":
+eval row21_bal "?msd_2 An (ROW21[n]=@0 | ROW21[n]=@1) & (ROW21[2*n] != ROW21[2*n+1])":
+[strategy * BRZ-CCLS]def x16_eq15 "?msd_4 Ak (k < 15) => X16[i+k] = X16[j+k]":
+eval thm6_x16_sync15 "?msd_4 Ai Aj ($x16_eq15(i,j) => (Et (j = i + 4*t | i = j + 4*t)))":
+[strategy * BRZ-CCLS]def x16_eq14 "?msd_4 Ak (k < 14) => X16[i+k] = X16[j+k]":
+eval thm6_x16_sync14 "?msd_4 Ai Aj ($x16_eq14(i,j) => (Et (j = i + 4*t | i = j + 4*t)))":
+[strategy * BRZ-CCLS]def r16_eq15 "?msd_4 Ak (k < 15) => ROW16B4[i+k] = ROW16B4[j+k]":
+eval thm6_a16_sync15 "?msd_4 Ai Aj ($r16_eq15(i,j) => (Et (j = i + 4*t | i = j + 4*t)))":
+[strategy * BRZ-CCLS]def r16_eq14 "?msd_4 Ak (k < 14) => ROW16B4[i+k] = ROW16B4[j+k]":
+eval thm6_a16_sync14 "?msd_4 Ai Aj ($r16_eq14(i,j) => (Et (j = i + 4*t | i = j + 4*t)))":
+
+[strategy * BRZ-CCLS]def x21_eq15 "?msd_4 Ak (k < 15) => X21[i+k] = X21[j+k]":
+eval thm6_x21_sync15 "?msd_4 Ai Aj ($x21_eq15(i,j) => (Et (j = i + 4*t | i = j + 4*t)))":
+[strategy * BRZ-CCLS]def x21_eq14 "?msd_4 Ak (k < 14) => X21[i+k] = X21[j+k]":
+eval thm6_x21_sync14 "?msd_4 Ai Aj ($x21_eq14(i,j) => (Et (j = i + 4*t | i = j + 4*t)))":
+[strategy * BRZ-CCLS]def r21_eq15 "?msd_4 Ak (k < 15) => ROW21B4[i+k] = ROW21B4[j+k]":
+eval thm6_a21_sync15 "?msd_4 Ai Aj ($r21_eq15(i,j) => (Et (j = i + 4*t | i = j + 4*t)))":
+[strategy * BRZ-CCLS]def r21_eq14 "?msd_4 Ak (k < 14) => ROW21B4[i+k] = ROW21B4[j+k]":
+eval thm6_a21_sync14 "?msd_4 Ai Aj ($r21_eq14(i,j) => (Et (j = i + 4*t | i = j + 4*t)))":
+
+# 3. Theorem 3 Part 2: a_2 mod 2 == 4-state 2-uniform morphism coding MORPH2A
+eval thm3_a2_morph_eq "?msd_2 An (ST2M2[n] = MORPH2A[n])":
+
+# 4. Theorem 4: Generalized Lucas Pell m=3 (PELL3) & Degenerate Fib m=6 d=3 (DEGFIB6D3)
+eval thm4_pell3_rec "?msd_3 (PELL3[0]=@0 & PELL3[1]=@1 & PELL3[2]=@2) & (An ((PELL3[3*n]=@0 & PELL3[3*n+1]=@1 & PELL3[3*n+2]=@2) | (PELL3[3*n]=@1 & PELL3[3*n+1]=@2 & PELL3[3*n+2]=@0) | (PELL3[3*n]=@2 & PELL3[3*n+1]=@0 & PELL3[3*n+2]=@1))) & (An (PELL3[n]=@0 => ((PELL3[3*n]=@0 => PELL3[9*n]=@0) & (PELL3[3*n]=@1 => PELL3[9*n]=@2) & (PELL3[3*n]=@2 => PELL3[9*n]=@1))) & (PELL3[n]=@1 => ((PELL3[3*n+1]=@0 => PELL3[9*n]=@2) & (PELL3[3*n+1]=@1 => PELL3[9*n]=@1) & (PELL3[3*n+1]=@2 => PELL3[9*n]=@0))) & (PELL3[n]=@2 => ((PELL3[3*n+2]=@0 => PELL3[9*n]=@1) & (PELL3[3*n+2]=@1 => PELL3[9*n]=@0) & (PELL3[3*n+2]=@2 => PELL3[9*n]=@2))))":
+[strategy * BRZ-CCLS]eval thm4_pell3_aperiodic "?msd_3 Ep En0 ((p >= 1) & (Am ((m >= n0) => (PELL3[m] = PELL3[m+p]))))":
+
+eval thm4_degfib_rec "?msd_6 (DEGFIB6D3[0]=@0 & DEGFIB6D3[1]=@3 & DEGFIB6D3[2]=@0 & DEGFIB6D3[3]=@3 & DEGFIB6D3[4]=@0 & DEGFIB6D3[5]=@3) & (An ((DEGFIB6D3[6*n]=@0 & DEGFIB6D3[6*n+1]=@3 & DEGFIB6D3[6*n+2]=@0 & DEGFIB6D3[6*n+3]=@3 & DEGFIB6D3[6*n+4]=@0 & DEGFIB6D3[6*n+5]=@3) | (DEGFIB6D3[6*n]=@3 & DEGFIB6D3[6*n+1]=@0 & DEGFIB6D3[6*n+2]=@3 & DEGFIB6D3[6*n+3]=@0 & DEGFIB6D3[6*n+4]=@3 & DEGFIB6D3[6*n+5]=@0))) & (An (DEGFIB6D3[n]=@0 => DEGFIB6D3[36*n]=DEGFIB6D3[6*n]) & (DEGFIB6D3[n]=@3 => DEGFIB6D3[36*n]=DEGFIB6D3[6*n+3]))":
+[strategy * BRZ-CCLS]eval thm4_degfib_aperiodic "?msd_6 Ep En0 ((p >= 1) & (Am ((m >= n0) => (DEGFIB6D3[m] = DEGFIB6D3[m+p]))))":
+exit;

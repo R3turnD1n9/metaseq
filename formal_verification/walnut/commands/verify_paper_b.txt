@@ -1,0 +1,23 @@
+# Paper B First-Order Verification Suite (Lemma 2, Lemma 4, Theorem 6, Theorem 8)
+# 1. Lemma 4: b_2 mod 2 recurrence & 4-state parity kernel
+eval lem4_b2par_rec "?msd_2 B2PAR[0]=@0 & B2PAR[1]=@1 & (An (n >= 1) => (B2PAR[2*n]=B2PAR[n] & ((B2PAR[n]=@0 => (B2PAR[2*n+1]=B2PAR[n+1])) & (B2PAR[n]=@1 => (B2PAR[2*n+1]=@0)))))":
+eval lem4_b2_k1 "?msd_2 An B2PAR[2*n] = B2PAR[n]":
+eval lem4_b2_k2 "?msd_2 An B2PAR[4*n+1] = B2PAR[2*n+1]":
+eval lem4_b2_k3 "?msd_2 An B2PAR[8*n+3] = @0":
+eval lem4_b2_k4 "?msd_2 An B2PAR[8*n+7] = B2PAR[2*n+1]":
+
+# 2. Theorem 6: W03 mod 2 recurrence & exact v_2(n) evenness invariant
+eval thm6_w3par_rec "?msd_2 W3PAR[0]=@0 & W3PAR[1]=@1 & (An (n >= 1) => ((W3PAR[n]=@0 => (W3PAR[2*n]=W3PAR[n+1] & W3PAR[2*n+1]=W3PAR[n+1])) & (W3PAR[n]=@1 => (W3PAR[2*n]=@0 & W3PAR[2*n+1]=@1))))":
+reg even_v2 msd_2 "0*1(00)*|0*1(0|1)*1(00)*":
+eval thm6_w3_even_v2 "?msd_2 An (n >= 1) => ((W3PAR[n] = @1) <=> $even_v2(n))":
+
+# 3. Theorem 8: a_V1 mod 2 = Thue-Morse
+eval thm8_v1par_rec "?msd_2 V1PAR[0]=@0 & V1PAR[1]=@1 & (An (n >= 1) => (V1PAR[2*n]=V1PAR[n] & V1PAR[2*n+1]!=V1PAR[n]))":
+eval thm8_v1_eq_tm "?msd_2 An (V1PAR[n] = T[n])":
+
+# 4. Lemma 2 Freezing Absorption: ST2M2 (m=2) & ST3M3 (m=3)
+eval lem2_st2_rec "?msd_2 ST2M2[0]=@0 & ST2M2[1]=@1 & (An (n >= 1) => (ST2M2[2*n]=ST2M2[n] & ((ST2M2[n]=@0 => ST2M2[2*n+1]=@0) & (ST2M2[n]=@1 => ST2M2[2*n+1]!=ST2M2[n+1]))))":
+eval lem2_st2_freeze "?msd_2 An ((n >= 1 & ST2M2[n]=@0) => (ST2M2[2*n]=@0 & ST2M2[2*n+1]=@0))":
+eval lem2_st3_rec "?msd_2 ST3M3[0]=@0 & ST3M3[1]=@1 & (An (n >= 1) => (ST3M3[2*n]=ST3M3[n] & ((ST3M3[n]=@0 => ST3M3[2*n+1]=@0) & (ST3M3[n]=@1 => ((ST3M3[n+1]=@0 => ST3M3[2*n+1]=@1) & (ST3M3[n+1]=@1 => ST3M3[2*n+1]=@2) & (ST3M3[n+1]=@2 => ST3M3[2*n+1]=@0))) & (ST3M3[n]=@2 => ((ST3M3[n+1]=@0 => ST3M3[2*n+1]=@2) & (ST3M3[n+1]=@1 => ST3M3[2*n+1]=@0) & (ST3M3[n+1]=@2 => ST3M3[2*n+1]=@1))))))":
+eval lem2_st3_freeze "?msd_2 An ((n >= 1 & ST3M3[n]=@0) => (ST3M3[2*n]=@0 & ST3M3[2*n+1]=@0))":
+exit;

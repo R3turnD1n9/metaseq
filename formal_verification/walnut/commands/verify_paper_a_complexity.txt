@@ -1,0 +1,15 @@
+# Paper A Complexity Linear Representation Generator (Theorem 6 M1, M2, and Theorem 11 M2M3)
+[strategy * BRZ-CCLS]def m1_eq "?msd_2 Ak (k < n) => M1[i+k] = M1[j+k]":
+[strategy * BRZ-CCLS]def m1_rs "?msd_2 Ej $m1_eq(i,j,n) & M1[i+n] != M1[j+n]":
+[strategy * BRZ-CCLS]def m1_rs_first "?msd_2 $m1_rs(i,n) & (Aj (j < i) => ~$m1_eq(i,j,n))":
+def m1_slope n "?msd_2 (n >= 1) & $m1_rs_first(i,n)":
+
+[strategy * BRZ-CCLS]def m2_eq "?msd_2 Ak (k < n) => M2[i+k] = M2[j+k]":
+[strategy * BRZ-CCLS]def m2_rs "?msd_2 Ej $m2_eq(i,j,n) & M2[i+n] != M2[j+n]":
+[strategy * BRZ-CCLS]def m2_rs_first "?msd_2 $m2_rs(i,n) & (Aj (j < i) => ~$m2_eq(i,j,n))":
+def m2_slope n "?msd_2 (n >= 1) & $m2_rs_first(i,n)":
+
+[strategy * BRZ-CCLS]def m2m3_eq "?msd_3 Ak (k < n) => M2M3[i+k] = M2M3[j+k]":
+[strategy * BRZ-CCLS]def m2m3_novel "?msd_3 Aj (j < i) => ~$m2m3_eq(i,j,n)":
+def m2m3_comp n "?msd_3 (n >= 1) & $m2m3_novel(i,n)":
+exit;

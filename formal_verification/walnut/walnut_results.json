@@ -1,0 +1,68 @@
+{
+  "paper_a_assertions": {
+    "nb9_rec": true,
+    "nb9_aperiodic": false,
+    "row1_rec": true,
+    "row1_bal": true,
+    "qseq_rec": true,
+    "qseq_bal": true,
+    "m1_rec": true,
+    "m1_bal": true,
+    "row12_rec": true,
+    "row12_bal": true,
+    "row19_rec": true,
+    "row19_bal": true,
+    "m2_rec": true,
+    "m2_bal": true,
+    "row24_rec": true,
+    "row24_bal": true,
+    "row25_rec": true,
+    "row25_bal": true,
+    "prop1_row1_neq_tm": true,
+    "prop1_row12_eq_q": true,
+    "thm5_r19": true,
+    "thm5_r20": true,
+    "thm5_r24": true,
+    "thm5_r25": true,
+    "lem4_xm1_sync15": true,
+    "lem4_xm1_sync14": false,
+    "lem4_m1_sync29": true,
+    "lem4_m1_sync28": false,
+    "prop3_b3_rec": true,
+    "prop3_b3_bal": true,
+    "prop3_b3_aperiodic": false,
+    "thm9_m2m3_rec": true,
+    "thm9_m2m3_aperiodic": false,
+    "thm9_m2m4_rec": true
+  },
+  "paper_b_assertions": {
+    "lem4_b2par_rec": true,
+    "lem4_b2_k1": true,
+    "lem4_b2_k2": true,
+    "lem4_b2_k3": true,
+    "lem4_b2_k4": true,
+    "thm6_w3par_rec": true,
+    "thm6_w3_even_v2": true,
+    "thm8_v1par_rec": true,
+    "thm8_v1_eq_tm": true,
+    "lem2_st2_rec": true,
+    "lem2_st2_freeze": true,
+    "lem2_st3_rec": true,
+    "lem2_st3_freeze": true
+  },
+  "mpl_certificates": {
+    "m1_slope": {
+      "walnut_dim": 96,
+      "thm6_dim": 55,
+      "krylov_dim": 39,
+      "dT": 1
+    },
+    "m2m3_comp": {
+      "walnut_dim": 130,
+      "thm11_dim": 117,
+      "krylov_dim": 41,
+      "dT": 1746800640
+    },
+    "m2_slope_dim": 28
+  }
+}

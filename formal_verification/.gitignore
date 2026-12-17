@@ -1,0 +1,7 @@
+.tools/
+lean4/.lake/
+lean4/build/
+walnut/work/
+walnut/Result/
+*.log
+__pycache__/

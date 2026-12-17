@@ -1,0 +1,22 @@
+# Paper C Complexity Linear Representation Generator (Theorem 5 a24/a25, Theorem 6 a16/a21)
+[strategy * BRZ-CCLS]def a16_eq "?msd_2 Ak (k < n) => ROW16[i+k] = ROW16[j+k]":
+[strategy * BRZ-CCLS]def a16_rs "?msd_2 Ej $a16_eq(i,j,n) & ROW16[i+n] != ROW16[j+n]":
+[strategy * BRZ-CCLS]def a16_rs_first "?msd_2 $a16_rs(i,n) & (Aj (j < i) => ~$a16_eq(i,j,n))":
+def a16_slope n "?msd_2 (n >= 1) & $a16_rs_first(i,n)":
+
+[strategy * BRZ-CCLS]def a21_eq "?msd_2 Ak (k < n) => ROW21[i+k] = ROW21[j+k]":
+[strategy * BRZ-CCLS]def a21_rs "?msd_2 Ej $a21_eq(i,j,n) & ROW21[i+n] != ROW21[j+n]":
+[strategy * BRZ-CCLS]def a21_rs_first "?msd_2 $a21_rs(i,n) & (Aj (j < i) => ~$a21_eq(i,j,n))":
+def a21_slope n "?msd_2 (n >= 1) & $a21_rs_first(i,n)":
+
+[strategy * BRZ-CCLS]def a24_eq "?msd_2 Ak (k < n) => ROW24[i+k] = ROW24[j+k]":
+[strategy * BRZ-CCLS]def a24_rs "?msd_2 Ej $a24_eq(i,j,n) & ROW24[i+n] != ROW24[j+n]":
+[strategy * BRZ-CCLS]def a24_rs_first "?msd_2 $a24_rs(i,n) & (Aj (j < i) => ~$a24_eq(i,j,n))":
+def a24_slope n "?msd_2 (n >= 1) & $a24_rs_first(i,n)":
+
+[strategy * BRZ-CCLS]def a25_eq "?msd_2 Ak (k < n) => ROW25[i+k] = ROW25[j+k]":
+[strategy * BRZ-CCLS]def a25_rs "?msd_2 Ej $a25_eq(i,j,n) & ROW25[i+n] != ROW25[j+n]":
+[strategy * BRZ-CCLS]def a25_rs_first "?msd_2 $a25_rs(i,n) & (Aj (j < i) => ~$a25_eq(i,j,n))":
+def a25_slope n "?msd_2 (n >= 1) & $a25_rs_first(i,n)":
+
+exit;

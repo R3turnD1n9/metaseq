@@ -1,0 +1,17 @@
+# Walnut verification script for M1 (base msd_2)
+[strategy * BRZ-CCLS]eval M1_periodic "?msd_2 Ep (p >= 1) & En0 Am (m >= n0) => M1[m] = M1[m+p]":
+eval M1_eq_factors "?msd_2 Ai Aj M1[i] = M1[j]":
+eval M1_bal "?msd_2 An (M1[2*n] + M1[2*n+1] = 1)":
+# Walnut verification script for M2 (base msd_2)
+[strategy * BRZ-CCLS]eval M2_periodic "?msd_2 Ep (p >= 1) & En0 Am (m >= n0) => M2[m] = M2[m+p]":
+eval M2_eq_factors "?msd_2 Ai Aj M2[i] = M2[j]":
+eval M2_bal "?msd_2 An (M2[2*n] + M2[2*n+1] = 1)":
+# Walnut verification script for NB9 (base msd_2)
+[strategy * BRZ-CCLS]eval NB9_periodic "?msd_2 Ep (p >= 1) & En0 Am (m >= n0) => NB9[m] = NB9[m+p]":
+eval NB9_eq_factors "?msd_2 Ai Aj NB9[i] = NB9[j]":
+# Walnut verification script for ModStern3 (base msd_2)
+# Note: exact LSB kernel has 984 states; avoid variable m+p shift blow-up via constant-period disjunction
+[strategy * BRZ-CCLS]eval ModStern3_periodic_bounded "?msd_2 (En0 Am (m >= n0) => ModStern3[m] = ModStern3[m+1]) | (En0 Am (m >= n0) => ModStern3[m] = ModStern3[m+2]) | (En0 Am (m >= n0) => ModStern3[m] = ModStern3[m+3]) | (En0 Am (m >= n0) => ModStern3[m] = ModStern3[m+4]) | (En0 Am (m >= n0) => ModStern3[m] = ModStern3[m+5]) | (En0 Am (m >= n0) => ModStern3[m] = ModStern3[m+6]) | (En0 Am (m >= n0) => ModStern3[m] = ModStern3[m+7]) | (En0 Am (m >= n0) => ModStern3[m] = ModStern3[m+8])":
+eval ModStern3_eq_factors "?msd_2 Ai Aj ModStern3[i] = ModStern3[j]":
+
+exit;

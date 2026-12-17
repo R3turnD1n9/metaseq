@@ -1,0 +1,7 @@
+name: b2
+base: 2
+modulus: 2
+init: [0, 1]
+n0: 1
+a(2*n) = a(n)
+a(2*n + 1) = a(n) + a(n + 1 - (a(n) % 2))

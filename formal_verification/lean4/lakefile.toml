@@ -1,0 +1,6 @@
+name = "MetaSeqFormal"
+version = "0.1.0"
+defaultTargets = ["MetaSeqFormal"]
+
+[[lean_lib]]
+name = "MetaSeqFormal"

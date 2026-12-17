@@ -1,0 +1,53 @@
+# Paper A Fast First-Order Verification Suite (Theorems 1, 4, 5, Prop 1, Lemma 4, Prop 3, Thm 9)
+# 1. Section 3 Theorem 1: NB9 9-state minimal non-balanced example
+eval nb9_rec "?msd_2 NB9[0]=@0 & NB9[1]=@1 & NB9[2]=@0 & NB9[3]=@0 & (An (n >= 1) => (NB9[4*n]=NB9[n] & NB9[4*n+1]=NB9[n] & NB9[4*n+2]!=NB9[2*n] & ((NB9[n]=@0 => NB9[4*n+3]=NB9[2*n]) & (NB9[n]=@1 => NB9[4*n+3]=NB9[2*n+1]))))":
+[strategy * BRZ-CCLS]eval nb9_aperiodic "?msd_2 Ep En0 ((p >= 1) & (Am ((m >= n0) => (NB9[m] = NB9[m+p]))))":
+
+# 2. Section 5 Theorem 4: Base-4 balanced family (8 representatives)
+eval row1_rec "?msd_2 ROW1[0]=@0 & ROW1[1]=@1 & (An (ROW1[4*n+2] = ROW1[n]) & (ROW1[4*n+3] != ROW1[n])) & (An (n >= 1) => ((ROW1[4*n] = ROW1[n]) & (ROW1[4*n+1] != ROW1[n])))":
+eval row1_bal "?msd_2 An (ROW1[n]=@0 | ROW1[n]=@1) & (ROW1[2*n] != ROW1[2*n+1])":
+eval qseq_rec "?msd_2 QSEQ[0]=@0 & QSEQ[1]=@1 & (An (QSEQ[4*n+2] = QSEQ[2*n]) & (QSEQ[4*n+3] != QSEQ[2*n])) & (An (n >= 1) => ((QSEQ[4*n] = QSEQ[n]) & (QSEQ[4*n+1] != QSEQ[n])))":
+eval qseq_bal "?msd_2 An (QSEQ[n]=@0 | QSEQ[n]=@1) & (QSEQ[2*n] != QSEQ[2*n+1])":
+eval m1_rec "?msd_2 M1[0]=@0 & M1[1]=@1 & (An ((M1[n] = @0 => M1[4*n+2] = M1[2*n + 1]) & (M1[n] = @1 => M1[4*n+2] = M1[2*n + 0])) & ((M1[n] = @0 => M1[4*n+3] != M1[2*n + 1]) & (M1[n] = @1 => M1[4*n+3] != M1[2*n + 0]))) & (An (n >= 1) => ((M1[4*n] = M1[n]) & (M1[4*n+1] != M1[n])))":
+eval m1_bal "?msd_2 An (M1[n]=@0 | M1[n]=@1) & (M1[2*n] != M1[2*n+1])":
+eval row12_rec "?msd_2 ROW12[0]=@0 & ROW12[1]=@1 & (An (ROW12[4*n+2] = ROW12[2*n]) & (ROW12[4*n+3] != ROW12[2*n])) & (An (n >= 1) => ((ROW12[4*n] = ROW12[2*n+1]) & (ROW12[4*n+1] != ROW12[2*n+1])))":
+eval row12_bal "?msd_2 An (ROW12[n]=@0 | ROW12[n]=@1) & (ROW12[2*n] != ROW12[2*n+1])":
+eval row19_rec "?msd_2 ROW19[0]=@0 & ROW19[1]=@1 & (An ((ROW19[n] = @0 => ROW19[4*n+2] = ROW19[2*n + 0]) & (ROW19[n] = @1 => ROW19[4*n+2] = ROW19[2*n + 1])) & ((ROW19[n] = @0 => ROW19[4*n+3] != ROW19[2*n + 0]) & (ROW19[n] = @1 => ROW19[4*n+3] != ROW19[2*n + 1]))) & (An (n >= 1) => (((ROW19[n] = @0 => ROW19[4*n] = ROW19[2*n + 0]) & (ROW19[n] = @1 => ROW19[4*n] = ROW19[2*n + 1])) & ((ROW19[n] = @0 => ROW19[4*n+1] != ROW19[2*n + 0]) & (ROW19[n] = @1 => ROW19[4*n+1] != ROW19[2*n + 1]))))":
+eval row19_bal "?msd_2 An (ROW19[n]=@0 | ROW19[n]=@1) & (ROW19[2*n] != ROW19[2*n+1])":
+eval m2_rec "?msd_2 M2[0]=@0 & M2[1]=@1 & (An ((M2[n] = @0 => M2[4*n+2] = M2[2*n + 1]) & (M2[n] = @1 => M2[4*n+2] = M2[2*n + 0])) & ((M2[n] = @0 => M2[4*n+3] != M2[2*n + 1]) & (M2[n] = @1 => M2[4*n+3] != M2[2*n + 0]))) & (An (n >= 1) => (((M2[n] = @0 => M2[4*n] = M2[2*n + 0]) & (M2[n] = @1 => M2[4*n] = M2[2*n + 1])) & ((M2[n] = @0 => M2[4*n+1] != M2[2*n + 0]) & (M2[n] = @1 => M2[4*n+1] != M2[2*n + 1]))))":
+eval m2_bal "?msd_2 An (M2[n]=@0 | M2[n]=@1) & (M2[2*n] != M2[2*n+1])":
+eval row24_rec "?msd_2 ROW24[0]=@0 & ROW24[1]=@1 & (An ((ROW24[n] = @0 => ROW24[4*n+2] = ROW24[2*n + 0]) & (ROW24[n] = @1 => ROW24[4*n+2] = ROW24[2*n + 1])) & ((ROW24[n] = @0 => ROW24[4*n+3] != ROW24[2*n + 0]) & (ROW24[n] = @1 => ROW24[4*n+3] != ROW24[2*n + 1]))) & (An (n >= 1) => (((ROW24[n] = @0 => ROW24[4*n] = ROW24[2*n + 1]) & (ROW24[n] = @1 => ROW24[4*n] = ROW24[2*n + 0])) & ((ROW24[n] = @0 => ROW24[4*n+1] != ROW24[2*n + 1]) & (ROW24[n] = @1 => ROW24[4*n+1] != ROW24[2*n + 0]))))":
+eval row24_bal "?msd_2 An (ROW24[n]=@0 | ROW24[n]=@1) & (ROW24[2*n] != ROW24[2*n+1])":
+eval row25_rec "?msd_2 ROW25[0]=@0 & ROW25[1]=@1 & (An ((ROW25[n] = @0 => ROW25[4*n+2] = ROW25[2*n + 1]) & (ROW25[n] = @1 => ROW25[4*n+2] = ROW25[2*n + 0])) & ((ROW25[n] = @0 => ROW25[4*n+3] != ROW25[2*n + 1]) & (ROW25[n] = @1 => ROW25[4*n+3] != ROW25[2*n + 0]))) & (An (n >= 1) => (((ROW25[n] = @0 => ROW25[4*n] = ROW25[2*n + 1]) & (ROW25[n] = @1 => ROW25[4*n] = ROW25[2*n + 0])) & ((ROW25[n] = @0 => ROW25[4*n+1] != ROW25[2*n + 1]) & (ROW25[n] = @1 => ROW25[4*n+1] != ROW25[2*n + 0]))))":
+eval row25_bal "?msd_2 An (ROW25[n]=@0 | ROW25[n]=@1) & (ROW25[2*n] != ROW25[2*n+1])":
+
+# 3. Proposition 1: Two Table 1 corrections to Campbell-Cloitre
+eval prop1_row1_neq_tm "?msd_2 En (ROW1[n] != T[n])":
+eval prop1_row12_eq_q "?msd_2 An (ROW12[n] = QSEQ[n])":
+
+# 4. Theorem 5: All four doubly nested bit-mask formulas
+eval thm5_r19 "?msd_2 An (ROW19[n] = TMQ1[n])":
+eval thm5_r20 "?msd_2 An (M2[n] = TMQ2[n])":
+eval thm5_r24 "?msd_2 (ROW24[0]=@0) & (An (n >= 1) => ((ROW24[n] = @1) <=> (TMQ2[n] != LMOD3EQ1[n])))":
+eval thm5_r25 "?msd_2 (ROW25[0]=@0) & (An (n >= 1) => ((ROW25[n] = @1) <=> (TMQ1[n] != LMOD3EQ1[n])))":
+
+# 5. Lemma 4: Sharp mod-4 synchronization of XM1 (15 exact, 14 fails) and M1 (29 exact, 28 fails)
+[strategy * BRZ-CCLS]def xm1_eq15 "?msd_4 Ak (k < 15) => XM1[i+k] = XM1[j+k]":
+eval lem4_xm1_sync15 "?msd_4 Ai Aj ($xm1_eq15(i,j) => (Et (j = i + 4*t | i = j + 4*t)))":
+[strategy * BRZ-CCLS]def xm1_eq14 "?msd_4 Ak (k < 14) => XM1[i+k] = XM1[j+k]":
+eval lem4_xm1_sync14 "?msd_4 Ai Aj ($xm1_eq14(i,j) => (Et (j = i + 4*t | i = j + 4*t)))":
+[strategy * BRZ-CCLS]def m1_eq29 "?msd_2 Ak (k < 29) => M1[i+k] = M1[j+k]":
+eval lem4_m1_sync29 "?msd_2 Ai Aj ($m1_eq29(i,j) => (Et (j = i + 4*t | i = j + 4*t)))":
+[strategy * BRZ-CCLS]def m1_eq28 "?msd_2 Ak (k < 28) => M1[i+k] = M1[j+k]":
+eval lem4_m1_sync28 "?msd_2 Ai Aj ($m1_eq28(i,j) => (Et (j = i + 4*t | i = j + 4*t)))":
+
+# 6. Proposition 3: Base-3 depth-1 balanced failure of periodicity collapse
+eval prop3_b3_rec "?msd_3 B3P3[0]=@1 & B3P3[1]=@1 & B3P3[2]=@0 & (An (n >= 1) => ((B3P3[n]=@0 => (B3P3[3*n+1]=B3P3[n+1] & B3P3[3*n+2]=B3P3[n-1])) & (B3P3[n]=@1 => (B3P3[3*n+1]=B3P3[n] & B3P3[3*n+2]=B3P3[n]))))":
+eval prop3_b3_bal "?msd_3 An ((B3P3[3*n]=@0 & B3P3[3*n+1]=@1 & B3P3[3*n+2]=@1) | (B3P3[3*n]=@1 & B3P3[3*n+1]=@0 & B3P3[3*n+2]=@1) | (B3P3[3*n]=@1 & B3P3[3*n+1]=@1 & B3P3[3*n+2]=@0))":
+[strategy * BRZ-CCLS]eval prop3_b3_aperiodic "?msd_3 Ep En0 ((p >= 1) & (Am ((m >= n0) => (B3P3[m] = B3P3[m+p]))))":
+
+# 7. Theorem 9 (m=3 and m=4): AP-balanced nested recurrences
+eval thm9_m2m3_rec "?msd_3 (M2M3[0]=@0 & M2M3[1]=@1 & M2M3[2]=@2) & (An ((M2M3[3*n]=@0 & M2M3[3*n+1]=@1 & M2M3[3*n+2]=@2) | (M2M3[3*n]=@1 & M2M3[3*n+1]=@2 & M2M3[3*n+2]=@0) | (M2M3[3*n]=@2 & M2M3[3*n+1]=@0 & M2M3[3*n+2]=@1))) & (An (M2M3[n]=@0 => M2M3[9*n]=M2M3[3*n]) & (M2M3[n]=@1 => M2M3[9*n]=M2M3[3*n+1]) & (M2M3[n]=@2 => M2M3[9*n]=M2M3[3*n+2]))":
+[strategy * BRZ-CCLS]eval thm9_m2m3_aperiodic "?msd_3 Ep En0 ((p >= 1) & (Am ((m >= n0) => (M2M3[m] = M2M3[m+p]))))":
+eval thm9_m2m4_rec "?msd_4 (M2M4[0]=@0 & M2M4[1]=@1 & M2M4[2]=@2 & M2M4[3]=@3) & (An (M2M4[4*n+1]!=M2M4[4*n] & ((M2M4[4*n]=@0 => (M2M4[4*n+1]=@1 & M2M4[4*n+2]=@2 & M2M4[4*n+3]=@3)) & (M2M4[4*n]=@1 => (M2M4[4*n+1]=@2 & M2M4[4*n+2]=@3 & M2M4[4*n+3]=@0)) & (M2M4[4*n]=@2 => (M2M4[4*n+1]=@3 & M2M4[4*n+2]=@0 & M2M4[4*n+3]=@1)) & (M2M4[4*n]=@3 => (M2M4[4*n+1]=@0 & M2M4[4*n+2]=@1 & M2M4[4*n+3]=@2))))) & (An (M2M4[n]=@0 => M2M4[16*n]=M2M4[4*n]) & (M2M4[n]=@1 => M2M4[16*n]=M2M4[4*n+1]) & (M2M4[n]=@2 => M2M4[16*n]=M2M4[4*n+2]) & (M2M4[n]=@3 => M2M4[16*n]=M2M4[4*n+3]))":
+exit;
