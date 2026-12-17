@@ -300,6 +300,7 @@ def audit_all_latex_and_tables() -> dict:
     assert "\\mathcal{L}_2 := \\{\\mathsf{01}, \\mathsf{12}, \\mathsf{23}, \\mathsf{31}, \\mathsf{32}, \\mathsf{33}\\}" in paper_c_tex
     assert "P^{-1} M_0 P" in paper_c_tex
     assert "D(t, d)" in paper_c_tex
+    assert "-Q d y'" in paper_c_tex
     assert "[strategy * BRZ-CCLS]" in walnut_py
     assert "ModStern3_periodic_bounded" in queries_txt
 
@@ -375,6 +376,12 @@ def audit_all_latex_and_tables() -> dict:
                 "location": "Paper_C/main.tex (Theorem 1(2)-(3) proof, Remark 1, Theorem 2(2), Table 2 prose)",
                 "status": "fixed_in_manuscript",
                 "fix": "Replaced 2-representation antipodal shortcut with exact 4-representation modular-difference criterion D(t, d) = {t, m-t, d, m-d} mod m (formalized in PaperC.lean), unified Remark 1 m=11, 12 counts, and refined minor wording/notation.",
+            },
+            {
+                "id": "PC-8",
+                "location": "Paper_C/main.tex (Proof of Theorem 3(1), 2-step state reachability)",
+                "status": "fixed_in_manuscript",
+                "fix": "Corrected 2-step state reachability congruence dy' == gy to -Q dy' == gy (mod m) matching s(my' + x') = (dx', -Q dy')^T, and formalized lucas_two_step_state_eq in PaperC.lean.",
             },
         ],
     }

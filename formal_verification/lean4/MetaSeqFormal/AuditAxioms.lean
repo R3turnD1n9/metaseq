@@ -227,6 +227,7 @@ import MetaSeqFormal
 #print axioms MetaSeqFormal.PaperC.a2_ab_middle_semigroup_bounded
 #print axioms MetaSeqFormal.PaperC.lucasMat_cayley_hamilton
 #print axioms MetaSeqFormal.PaperC.lucasMatPow_topLeft_eq_w
+#print axioms MetaSeqFormal.PaperC.lucas_two_step_state_eq
 #print axioms MetaSeqFormal.PaperC.lucas_degenerate_states_distinguishable
 #print axioms MetaSeqFormal.PaperC.lucas_carry_diff_eq_ruler
 #print axioms MetaSeqFormal.PaperC.ilog2Aux_fuel_eq

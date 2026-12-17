@@ -2003,6 +2003,15 @@ theorem lucasMatPow_topLeft_eq_w (P Q : Int) :
       rw [ch, ih (r + 1) (by omega), ih r (by omega)]
       rfl
 
+def lucasStepState (P Q d : Int) (st : Int × Int) (k : Int) : Int × Int :=
+  (st.2 + d * k, -Q * st.1 + P * st.2)
+
+/-- Theorem 3 Part 1 (`thm:lucas_ap`): two base-`m` steps from `s(0) = (0, 0)` along `n = m y' + x'`
+    reach exact state `(d x', -Q d y')`. -/
+theorem lucas_two_step_state_eq (P Q d x' y' : Int) :
+    lucasStepState P Q d (lucasStepState P Q d (0, 0) y') x' = (d * x', -Q * (d * y')) := by
+  simp [lucasStepState]
+
 /-- Theorem 4 Part 2 (`thm:lucas_ap`): for any modulus `m = g * m'` (`g ≥ 1`, `m' ≥ 2`),
     the `(m')^2` states `(g*x, g*y)` (`0 ≤ x, y < m'`) in `(Z/mZ)^2` are pairwise distinguishable
     by `{ε, 0}`. -/
