@@ -204,6 +204,9 @@ import MetaSeqFormal
 #print axioms MetaSeqFormal.PaperC.thm2_m8_q16_level_121
 #print axioms MetaSeqFormal.PaperC.thm2_m8_single_digit_delta
 #print axioms MetaSeqFormal.PaperC.thm2_m8_parikh_drop_113
+#print axioms MetaSeqFormal.PaperC.thm1_four_reps_zero_iff
+#print axioms MetaSeqFormal.PaperC.thm1_four_reps_general_iff
+#print axioms MetaSeqFormal.PaperC.rem1_defect_formula_m8_m11_m12
 #print axioms MetaSeqFormal.PaperC.w3ExtAux_fuel_eq
 #print axioms MetaSeqFormal.PaperC.w3Ext_even
 #print axioms MetaSeqFormal.PaperC.w3Ext_odd

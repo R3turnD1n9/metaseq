@@ -299,6 +299,7 @@ def audit_all_latex_and_tables() -> dict:
     assert "113" in paper_c_tex and "121" in paper_c_tex and "129" in paper_c_tex
     assert "\\mathcal{L}_2 := \\{\\mathsf{01}, \\mathsf{12}, \\mathsf{23}, \\mathsf{31}, \\mathsf{32}, \\mathsf{33}\\}" in paper_c_tex
     assert "P^{-1} M_0 P" in paper_c_tex
+    assert "D(t, d)" in paper_c_tex
     assert "[strategy * BRZ-CCLS]" in walnut_py
     assert "ModStern3_periodic_bounded" in queries_txt
 
@@ -368,6 +369,12 @@ def audit_all_latex_and_tables() -> dict:
                 "location": "Paper_C/main.tex (Theorem 2(2), Table 2)",
                 "status": "fixed_in_manuscript",
                 "fix": "Replaced false prefix-density claim with 6-legal-pair inductive proof over {01,12,23,31,32,33}, fixed state labels, and gave explicit 5x5 matrices M_0, M_1 and unimodular P.",
+            },
+            {
+                "id": "PC-7",
+                "location": "Paper_C/main.tex (Theorem 1(2)-(3) proof, Remark 1, Theorem 2(2), Table 2 prose)",
+                "status": "fixed_in_manuscript",
+                "fix": "Replaced 2-representation antipodal shortcut with exact 4-representation modular-difference criterion D(t, d) = {t, m-t, d, m-d} mod m (formalized in PaperC.lean), unified Remark 1 m=11, 12 counts, and refined minor wording/notation.",
             },
         ],
     }

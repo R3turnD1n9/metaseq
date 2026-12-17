@@ -1064,6 +1064,281 @@ theorem thm2_m8_parikh_drop_113 :
     parikhCountM2m8 [0, 1, 2, 3, 4, 5, 6, 7] = 129 := by
   decide
 
+/-- Cyclic interval predicate `i ∈ {start, ..., start + len - 1} mod m` for `start < m`, `len ≤ m`, `i < m`. -/
+def inArc (m start len i : Nat) : Prop :=
+  (start ≤ i ∧ i < start + len) ∨ (m < start + len ∧ i < start + len - m)
+
+instance (m start len i : Nat) : Decidable (inArc m start len i) := by
+  unfold inArc; infer_instance
+
+/-- Shifted cyclic-interval difference `1 + I_m(y, s)(i) - I_m(x, s)(i) ∈ {0, 1, 2}` at index `i`. -/
+def shiftedArcDiff (m x y s i : Nat) : Nat :=
+  1 + (if inArc m y s i then 1 else 0) - (if inArc m x s i then 1 else 0)
+
+def modAddLin (m u v : Nat) : Nat :=
+  if u + v < m then u + v else u + v - m
+
+def modSubLin (m u v : Nat) : Nat :=
+  if v ≤ u then u - v else u + m - v
+
+private theorem shiftedArcDiff_eq_iff_prop (m x y s a b t i : Nat)
+    (hdisj : ¬(inArc m a t i ∧ inArc m b t i)) :
+    shiftedArcDiff m x y s i = shiftedArcDiff m b a t i ↔
+      ((inArc m y s i ∧ ¬inArc m x s i) ↔ inArc m a t i) ∧
+      ((¬inArc m y s i ∧ inArc m x s i) ↔ inArc m b t i) := by
+  unfold shiftedArcDiff
+  by_cases hy : inArc m y s i <;> by_cases hx : inArc m x s i <;>
+  by_cases ha : inArc m a t i <;> by_cases hb : inArc m b t i <;>
+  simp [hy, hx, ha, hb] at hdisj ⊢
+
+private theorem inArc_rise_iff (m c s i : Nat) (hc : c < m) (hs1 : 1 ≤ s) (hsm : s < m) (hi : i < m) :
+    (inArc m c s i ∧ ¬inArc m c s (if i = 0 then m - 1 else i - 1)) ↔ i = c := by
+  by_cases hi0 : i = 0 <;> simp [hi0] <;> (unfold inArc; omega)
+
+private theorem inArc_fall_iff (m c s i : Nat) (hc : c < m) (hs1 : 1 ≤ s) (hsm : s < m) (hi : i < m) :
+    (¬inArc m c s i ∧ inArc m c s (if i = 0 then m - 1 else i - 1)) ↔
+      i = (if c + s < m then c + s else c + s - m) := by
+  by_cases hi0 : i = 0 <;> by_cases hcs : c + s < m <;>
+    simp [hi0, hcs] <;> (unfold inArc; omega)
+
+private theorem prop_drop_x {Yx Yp Xx Xp A0 Ap B0 Bp : Prop}
+    (hx1 : Xx) (hx2 : ¬Xp) (hnot : ¬(Yx ∧ ¬Yp))
+    (h1 : ((Yx ∧ ¬Xx) ↔ A0) ∧ ((¬Yx ∧ Xx) ↔ B0))
+    (h2 : ((Yp ∧ ¬Xp) ↔ Ap) ∧ ((¬Yp ∧ Xp) ↔ Bp)) :
+    (Ap ∧ ¬A0) ∨ (B0 ∧ ¬Bp) := by
+  by_cases hy1 : Yx <;> by_cases hy2 : Yp
+  · exact Or.inl ⟨h2.1.mp ⟨hy2, hx2⟩, fun ha0 => (h1.1.mpr ha0).2 hx1⟩
+  · exact False.elim (hnot ⟨hy1, hy2⟩)
+  · exact Or.inl ⟨h2.1.mp ⟨hy2, hx2⟩, fun ha0 => (h1.1.mpr ha0).2 hx1⟩
+  · exact Or.inr ⟨h1.2.mp ⟨hy1, hx1⟩, fun hbp => hx2 (h2.2.mpr hbp).2⟩
+
+private theorem prop_rise_y {Yx Yp Xy Xp A0 Ap B0 Bp : Prop}
+    (hy1 : Yx) (hy2 : ¬Yp) (hnot : ¬(Xy ∧ ¬Xp))
+    (h1 : ((Yx ∧ ¬Xy) ↔ A0) ∧ ((¬Yx ∧ Xy) ↔ B0))
+    (h2 : ((Yp ∧ ¬Xp) ↔ Ap) ∧ ((¬Yp ∧ Xp) ↔ Bp)) :
+    (A0 ∧ ¬Ap) ∨ (Bp ∧ ¬B0) := by
+  by_cases hx1 : Xy <;> by_cases hx2 : Xp
+  · exact Or.inr ⟨h2.2.mp ⟨hy2, hx2⟩, fun hb0 => (h1.2.mpr hb0).1 hy1⟩
+  · exact False.elim (hnot ⟨hx1, hx2⟩)
+  · exact Or.inl ⟨h1.1.mp ⟨hy1, hx1⟩, fun hap => hy2 (h2.1.mpr hap).1⟩
+  · exact Or.inl ⟨h1.1.mp ⟨hy1, hx1⟩, fun hap => hy2 (h2.1.mpr hap).1⟩
+
+private theorem prop_fall_x {Yx Yp Xx Xp A0 Ap B0 Bp : Prop}
+    (hx1 : ¬Xx) (hx2 : Xp) (hnot : ¬(¬Yx ∧ Yp))
+    (h1 : ((Yx ∧ ¬Xx) ↔ A0) ∧ ((¬Yx ∧ Xx) ↔ B0))
+    (h2 : ((Yp ∧ ¬Xp) ↔ Ap) ∧ ((¬Yp ∧ Xp) ↔ Bp)) :
+    (A0 ∧ ¬Ap) ∨ (Bp ∧ ¬B0) := by
+  by_cases hy1 : Yx <;> by_cases hy2 : Yp
+  · exact Or.inl ⟨h1.1.mp ⟨hy1, hx1⟩, fun hap => (h2.1.mpr hap).2 hx2⟩
+  · exact Or.inl ⟨h1.1.mp ⟨hy1, hx1⟩, fun hap => (h2.1.mpr hap).2 hx2⟩
+  · exact False.elim (hnot ⟨hy1, hy2⟩)
+  · exact Or.inr ⟨h2.2.mp ⟨hy2, hx2⟩, fun hb0 => hx1 (h1.2.mpr hb0).2⟩
+
+/-- Theorem 1(3) exact 4-representation characterization at origin `a = 0` (`b = d`):
+    for every `m ≥ 2`, `1 ≤ t ≤ d` with `d + t ≤ m`, and `x, y < m`, `1 ≤ s < m`,
+    `I_m(y, s) - I_m(x, s) = I_m(0, t) - I_m(d, t)` holds if and only if
+    `(x, y, s)` is one of `(d, 0, t)`, `(t, (d+t) mod m, m-t)`, `(d, (d+t) mod m, m-d)`, `(t, 0, d)`. -/
+theorem thm1_four_reps_zero_iff
+    (m t d x y s : Nat)
+    (ht1 : 1 ≤ t) (htd : t ≤ d) (hdtm : d + t ≤ m)
+    (hx : x < m) (hy : y < m) (hs1 : 1 ≤ s) (hsm : s < m) :
+    (∀ i < m, shiftedArcDiff m x y s i = shiftedArcDiff m d 0 t i) ↔
+      (x = d ∧ y = 0 ∧ s = t) ∨
+      (x = t ∧ y = (if d + t < m then d + t else 0) ∧ s = m - t) ∨
+      (x = d ∧ y = (if d + t < m then d + t else 0) ∧ s = m - d) ∨
+      (x = t ∧ y = 0 ∧ s = d) := by
+  have hprop :
+      (∀ i < m, shiftedArcDiff m x y s i = shiftedArcDiff m d 0 t i) ↔
+      (∀ i < m,
+        ((inArc m y s i ∧ ¬inArc m x s i) ↔ inArc m 0 t i) ∧
+        ((¬inArc m y s i ∧ inArc m x s i) ↔ inArc m d t i)) := by
+    constructor
+    · intro h i hi
+      exact (shiftedArcDiff_eq_iff_prop m x y s 0 d t i (by unfold inArc; omega)).mp (h i hi)
+    · intro h i hi
+      exact (shiftedArcDiff_eq_iff_prop m x y s 0 d t i (by unfold inArc; omega)).mpr (h i hi)
+  rw [hprop]
+  constructor
+  · intro h
+    have hxy : x ≠ y := by
+      intro heq; subst heq
+      have h0 := (h 0 (by omega)).1
+      unfold inArc at h0; omega
+    have hx_choices : x = t ∨ x = d := by
+      let xp := if x = 0 then m - 1 else x - 1
+      have hxp_lt : xp < m := by dsimp [xp]; by_cases hx0 : x = 0 <;> simp [hx0] <;> omega
+      have hrx := (inArc_rise_iff m x s x hx hs1 hsm hx).mpr rfl
+      have hnry : ¬(inArc m y s x ∧ ¬inArc m y s xp) := by
+        dsimp [xp]; rw [inArc_rise_iff m y s x hy hs1 hsm hx]; exact hxy
+      have hdrop := prop_drop_x hrx.1 hrx.2 hnry (h x hx) (h xp hxp_lt)
+      dsimp [xp] at hdrop
+      unfold inArc at hdrop
+      by_cases hx0 : x = 0 <;> simp [hx0] at hdrop <;> omega
+    have hy_choices : y = 0 ∨ y = (if d + t < m then d + t else 0) := by
+      let yp := if y = 0 then m - 1 else y - 1
+      have hyp_lt : yp < m := by dsimp [yp]; by_cases hy0 : y = 0 <;> simp [hy0] <;> omega
+      have hry := (inArc_rise_iff m y s y hy hs1 hsm hy).mpr rfl
+      have hnrx : ¬(inArc m x s y ∧ ¬inArc m x s yp) := by
+        dsimp [yp]; rw [inArc_rise_iff m x s y hx hs1 hsm hy]; exact Ne.symm hxy
+      have hrise := prop_rise_y hry.1 hry.2 hnrx (h y hy) (h yp hyp_lt)
+      dsimp [yp] at hrise
+      unfold inArc at hrise
+      by_cases hy0 : y = 0 <;> by_cases hdt : d + t < m <;>
+        simp [hy0, hdt] at hrise ⊢ <;> omega
+    obtain ⟨xa, hxa_def⟩ : ∃ xa, xa = (if x + s < m then x + s else x + s - m) := ⟨_, rfl⟩
+    have hxa_lt : xa < m := by rw [hxa_def]; by_cases hxs : x + s < m <;> simp [hxs] <;> omega
+    have hxaya : xa ≠ (if y + s < m then y + s else y + s - m) := by
+      rw [hxa_def]; by_cases hxs : x + s < m <;> by_cases hys : y + s < m <;>
+        simp [hxs, hys] <;> omega
+    have hxa_choices : xa = 0 ∨ xa = (if d + t < m then d + t else 0) := by
+      let xap := if xa = 0 then m - 1 else xa - 1
+      have hxap_lt : xap < m := by dsimp [xap]; by_cases hxa0 : xa = 0 <;> simp [hxa0] <;> omega
+      have hfx := (inArc_fall_iff m x s xa hx hs1 hsm hxa_lt).mpr hxa_def
+      have hnfy : ¬(¬inArc m y s xa ∧ inArc m y s xap) := by
+        dsimp [xap]; rw [inArc_fall_iff m y s xa hy hs1 hsm hxa_lt]; exact hxaya
+      have hrise := prop_fall_x hfx.1 hfx.2 hnfy (h xa hxa_lt) (h xap hxap_lt)
+      dsimp [xap] at hrise
+      unfold inArc at hrise
+      by_cases hxa0 : xa = 0 <;> by_cases hdt : d + t < m <;>
+        simp [hxa0, hdt] at hrise ⊢ <;> omega
+    rw [hxa_def] at hxa_choices
+    rcases hx_choices with hx_eq | hx_eq
+    · subst x
+      have hs_choices : s = m - t ∨ s = d := by
+        by_cases hxs : t + s < m <;> by_cases hdt : d + t < m <;>
+          simp [hxs, hdt] at hxa_choices <;> omega
+      rcases hs_choices with hs_eq | hs_eq <;> subst s <;> rcases hy_choices with hy_eq | hy_eq <;> subst y
+      · have hd_chk := h d (by omega)
+        unfold inArc at hd_chk; omega
+      · exact Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)
+      · exact Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩))
+      · by_cases hdt : d + t < m
+        · have hdt_chk := (h (d + t) hdt).1
+          unfold inArc at hdt_chk
+          simp [hdt] at hdt_chk
+          omega
+        · simp [hdt]
+    · subst x
+      have hs_choices : s = m - d ∨ s = t := by
+        by_cases hxs : d + s < m <;> by_cases hdt : d + t < m <;>
+          simp [hxs, hdt] at hxa_choices <;> omega
+      rcases hs_choices with hs_eq | hs_eq <;> subst s <;> rcases hy_choices with hy_eq | hy_eq <;> subst y
+      · by_cases hdt : d + t < m
+        · have hm_chk := h (m - 1) (by omega)
+          unfold inArc at hm_chk
+          omega
+        · simp [hdt]
+      · exact Or.inr (Or.inr (Or.inl ⟨rfl, rfl, rfl⟩))
+      · exact Or.inl ⟨rfl, rfl, rfl⟩
+      · by_cases hdt : d + t < m
+        · have hdt_chk := (h (d + t) hdt).1
+          unfold inArc at hdt_chk
+          simp [hdt] at hdt_chk
+          omega
+        · simp [hdt]
+  · intro hrep i hi
+    by_cases hdt : d + t < m <;> simp [hdt] at hrep
+    all_goals
+      rcases hrep with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
+      (unfold inArc; omega)
+
+private theorem inArc_shift_iff (m a c s i : Nat) (ha : a < m) (hc : c < m) (hsm : s ≤ m) (hi : i < m) :
+    inArc m (modAddLin m a c) s i ↔ inArc m c s (modSubLin m i a) := by
+  unfold inArc modAddLin modSubLin
+  by_cases hac : a + c < m <;> by_cases hai : a ≤ i <;> simp [hac, hai] <;> omega
+
+private theorem shiftedArcDiff_shift (m a x y s i : Nat)
+    (ha : a < m) (hx : x < m) (hy : y < m) (hsm : s ≤ m) (hi : i < m) :
+    shiftedArcDiff m (modAddLin m a x) (modAddLin m a y) s i =
+      shiftedArcDiff m x y s (modSubLin m i a) := by
+  have h1 := inArc_shift_iff m a y s i ha hy hsm hi
+  have h2 := inArc_shift_iff m a x s i ha hx hsm hi
+  unfold shiftedArcDiff
+  by_cases hy1 : inArc m (modAddLin m a y) s i <;>
+  by_cases hx1 : inArc m (modAddLin m a x) s i <;>
+  simp [hy1, hx1, ← h1, ← h2]
+
+private theorem modAdd_modSub_cancel (m a u : Nat) (ha : a < m) (hu : u < m) :
+    modAddLin m a (modSubLin m u a) = u := by
+  unfold modAddLin modSubLin
+  by_cases hau : a ≤ u <;> simp only [hau, ↓reduceIte] <;> (try split) <;> omega
+
+private theorem modSub_modAdd_cancel (m a v : Nat) (ha : a < m) (hv : v < m) :
+    modSubLin m (modAddLin m a v) a = v := by
+  unfold modAddLin modSubLin
+  by_cases hav : a + v < m <;> simp only [hav, ↓reduceIte] <;> (try split) <;> omega
+
+private theorem modSub_lt (m u a : Nat) (ha : a < m) (hu : u < m) : modSubLin m u a < m := by
+  unfold modSubLin; by_cases hau : a ≤ u <;> simp [hau] <;> omega
+
+private theorem modAdd_lt (m a v : Nat) (ha : a < m) (hv : v < m) : modAddLin m a v < m := by
+  unfold modAddLin; by_cases hav : a + v < m <;> simp [hav] <;> omega
+
+/-- Theorem 1(3) exact 4-representation characterization for arbitrary `a < m` and `b = (a + d) mod m`:
+    `I_m(y, s) - I_m(x, s) = I_m(a, t) - I_m(b, t)` (`1 ≤ s < m`) holds exclusively at
+    `(x, y, s) ∈ {(b, a, t), (a+t, b+t, m-t), (b, b+t, m-d), (a+t, a, d)} mod m`. -/
+theorem thm1_four_reps_general_iff
+    (m a t d x y s : Nat)
+    (ha : a < m) (ht1 : 1 ≤ t) (htd : t ≤ d) (hdtm : d + t ≤ m)
+    (hx : x < m) (hy : y < m) (hs1 : 1 ≤ s) (hsm : s < m) :
+    (∀ i < m, shiftedArcDiff m x y s i = shiftedArcDiff m (modAddLin m a d) a t i) ↔
+      (x = modAddLin m a d ∧ y = a ∧ s = t) ∨
+      (x = modAddLin m a t ∧ y = modAddLin m a (if d + t < m then d + t else 0) ∧ s = m - t) ∨
+      (x = modAddLin m a d ∧ y = modAddLin m a (if d + t < m then d + t else 0) ∧ s = m - d) ∨
+      (x = modAddLin m a t ∧ y = a ∧ s = d) := by
+  have hd_lt : d < m := by omega
+  have ht_lt : t < m := by omega
+  have hdt_lt : (if d + t < m then d + t else 0) < m := by
+    by_cases hdt : d + t < m <;> simp [hdt] <;> omega
+  have ha0 : modAddLin m a 0 = a := by unfold modAddLin; simp [ha]
+  have hreduce :
+      (∀ i < m, shiftedArcDiff m x y s i = shiftedArcDiff m (modAddLin m a d) a t i) ↔
+      (∀ u < m, shiftedArcDiff m (modSubLin m x a) (modSubLin m y a) s u = shiftedArcDiff m d 0 t u) := by
+    constructor
+    · intro h u hu
+      have hi_lt : modAddLin m a u < m := modAdd_lt m a u ha hu
+      have hi := h (modAddLin m a u) hi_lt
+      have hL := shiftedArcDiff_shift m a (modSubLin m x a) (modSubLin m y a) s (modAddLin m a u)
+        ha (modSub_lt m x a ha hx) (modSub_lt m y a ha hy) (by omega) hi_lt
+      rw [modAdd_modSub_cancel m a x ha hx, modAdd_modSub_cancel m a y ha hy,
+          modSub_modAdd_cancel m a u ha hu] at hL
+      have hR := shiftedArcDiff_shift m a d 0 t (modAddLin m a u)
+        ha hd_lt (by omega) (by omega) hi_lt
+      rw [ha0, modSub_modAdd_cancel m a u ha hu] at hR
+      rw [← hL, ← hR]; exact hi
+    · intro h i hi
+      have hL := shiftedArcDiff_shift m a (modSubLin m x a) (modSubLin m y a) s i
+        ha (modSub_lt m x a ha hx) (modSub_lt m y a ha hy) (by omega) hi
+      rw [modAdd_modSub_cancel m a x ha hx, modAdd_modSub_cancel m a y ha hy] at hL
+      have hR := shiftedArcDiff_shift m a d 0 t i ha hd_lt (by omega) (by omega) hi
+      rw [ha0] at hR
+      rw [hL, hR]; exact h (modSubLin m i a) (modSub_lt m i a ha hi)
+  rw [hreduce, thm1_four_reps_zero_iff m t d (modSubLin m x a) (modSubLin m y a) s
+    ht1 htd hdtm (modSub_lt m x a ha hx) (modSub_lt m y a ha hy) hs1 hsm]
+  have eq_iff : ∀ v < m, ∀ z < m, (modSubLin m z a = v ↔ z = modAddLin m a v) := by
+    intro v hv z hz
+    constructor
+    · intro h; rw [← h, modAdd_modSub_cancel m a z ha hz]
+    · intro h; rw [h, modSub_modAdd_cancel m a v ha hv]
+  rw [eq_iff d hd_lt x hx, eq_iff 0 (by omega) y hy, ha0,
+      eq_iff t ht_lt x hx, eq_iff (if d + t < m then d + t else 0) hdt_lt y hy]
+
+/-- Parikh count `1 + m * |{(t, d) : D(t, d) ∩ Δ_m(q) ≠ ∅}|` at `r = 0` via `D(t, d) = {t, m-t, d, m-d}`. -/
+def defectFormulaR0 (m : Nat) (deltaSet : List Nat) : Nat :=
+  let keptPairs := ((List.range (m / 2)).map (· + 1)).foldl (fun acc t =>
+    ((List.range (m - 2 * t + 1)).map (· + t)).foldl (fun acc2 d =>
+      let hits := (t ∈ deltaSet) || ((m - t) ∈ deltaSet) || (d ∈ deltaSet) || ((m - d) ∈ deltaSet)
+      if hits then acc2 + 1 else acc2) acc) 0
+  1 + m * keptPairs
+
+theorem rem1_defect_formula_m8_m11_m12 :
+    defectFormulaR0 8 [0, 1, 2, 4, 6, 7] = 113 ∧
+    defectFormulaR0 8 [0, 1, 2, 3, 5, 7] = 121 ∧
+    defectFormulaR0 8 [1, 2, 3, 4, 5, 7] = 129 ∧
+    defectFormulaR0 11 [0, 1, 2, 4, 7, 9, 10] = 265 ∧
+    defectFormulaR0 12 [0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11] = 433 := by
+  decide
+
 /-! ## 3. Paper C, Theorem 3: `w̄_3` and `ā_2` Unbounded Abelian Complexity -/
 
 def w3ExtAux : Nat → Nat → Nat × Nat

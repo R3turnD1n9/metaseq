@@ -1,11 +1,11 @@
 {
   "metaseq_tests": {
-    "duration_s": 44.45,
+    "duration_s": 77.05,
     "passed": true
   },
   "polytope_and_latex_audit": {
-    "paper_b_duration_s": 0.27,
-    "paper_cd_duration_s": 5.25,
+    "paper_b_duration_s": 0.48,
+    "paper_cd_duration_s": 9.22,
     "findings": {
       "open_findings_count": 0,
       "paper_a_findings": [],
@@ -72,13 +72,19 @@
           "location": "Paper_C/main.tex (Theorem 2(2), Table 2)",
           "status": "fixed_in_manuscript",
           "fix": "Replaced false prefix-density claim with 6-legal-pair inductive proof over {01,12,23,31,32,33}, fixed state labels, and gave explicit 5x5 matrices M_0, M_1 and unimodular P."
+        },
+        {
+          "id": "PC-7",
+          "location": "Paper_C/main.tex (Theorem 1(2)-(3) proof, Remark 1, Theorem 2(2), Table 2 prose)",
+          "status": "fixed_in_manuscript",
+          "fix": "Replaced 2-representation antipodal shortcut with exact 4-representation modular-difference criterion D(t, d) = {t, m-t, d, m-d} mod m (formalized in PaperC.lean), unified Remark 1 m=11, 12 counts, and refined minor wording/notation."
         }
       ]
     }
   },
   "walnut": {
-    "ab_duration_s": 10.15,
-    "cd_duration_s": 167.34,
+    "ab_duration_s": 22.77,
+    "cd_duration_s": 239.9,
     "ab_results": {
       "paper_a_assertions": {
         "nb9_rec": true,
@@ -220,19 +226,19 @@
     }
   },
   "lean4": {
-    "build_duration_s": 0.22,
-    "axiom_audit_duration_s": 0.74,
+    "build_duration_s": 369.11,
+    "axiom_audit_duration_s": 1.41,
     "hygiene": {
       "files": 13,
       "sorry": 0,
       "native_decide": 0,
       "axiom_decl": 0,
       "unused_binders": 0,
-      "public_theorems": 319
+      "public_theorems": 322
     },
-    "audited_theorem_count": 319,
+    "audited_theorem_count": 322,
     "axiom_free_theorem_count": 15,
-    "standard_axiom_theorem_count": 304,
+    "standard_axiom_theorem_count": 307,
     "axioms_observed": [
       "Classical.choice",
       "Quot.sound",
