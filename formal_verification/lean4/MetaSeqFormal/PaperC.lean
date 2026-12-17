@@ -355,6 +355,495 @@ theorem thm2_full_coverage_sum (m : Nat) :
     1 + arcSumAux m (m / 2) = 1 + m * ((m * m) / 4) := by
   rw [arcSumAux_eq m (m / 2) (Nat.le_refl _), half_prod_eq_sq_div4 m]
 
+private def overlapAux (m a : Nat) : Nat → Nat
+  | 0 => 0
+  | k + 1 => overlapAux m a k + m * (a + 1 - 2 * (k + 1))
+
+private theorem overlapAux_eq (m a : Nat) :
+    ∀ k : Nat, k ≤ a / 2 → overlapAux m a k = m * (k * (a - k)) := by
+  intro k
+  induction k with
+  | zero => intro _; simp [overlapAux]
+  | succ r ih =>
+    intro hr
+    simp only [overlapAux]
+    rw [ih (by omega), ← Nat.mul_add]
+    congr 1
+    let u := a - (r + 1)
+    have hu : a - r = u + 1 := by omega
+    have hru : r ≤ u := by omega
+    have hstep : a + 1 - 2 * (r + 1) = u - r := by omega
+    rw [hu, hstep, Nat.mul_succ, Nat.add_assoc]
+    have hkr : r + (u - r) = u := by omega
+    rw [hkr, ← Nat.succ_mul]
+
+private theorem two_add_mul_sq_id00 (b d : Nat) :
+    2 + (2 * b + 1) * (2 * (b + d + 1) + 1) + 2 * ((d + 1) * (d + 1)) =
+    2 * (b * (b + 1)) + (2 * ((b + d + 1) * (b + d + 1)) + 2 * (b + d + 1) + 3) := by
+  have e1 : (2 * b + 1) * (2 * (b + d + 1) + 1) =
+      4 * (b * b) + 4 * (b * d) + 8 * b + 2 * d + 3 := by
+    have ha : 2 * (b + d + 1) + 1 = 2 * b + (2 * d + 3) := by omega
+    rw [ha, Nat.add_mul, Nat.mul_add, Nat.mul_add, Nat.one_mul]
+    have hbb : (2 * b) * (2 * b) = 4 * (b * b) := by
+      rw [Nat.mul_assoc 2 b (2 * b), Nat.mul_left_comm b 2 b, ← Nat.mul_assoc]
+    have hbd2 : (2 * b) * (2 * d) = 4 * (b * d) := by
+      rw [Nat.mul_assoc 2 b (2 * d), Nat.mul_left_comm b 2 d, ← Nat.mul_assoc]
+    have hbd3 : (2 * b) * 3 = 6 * b := by omega
+    rw [hbb, hbd2, hbd3]; omega
+  have e2 : (d + 1) * (d + 1) = d * d + 2 * d + 1 := by
+    rw [Nat.add_mul, Nat.mul_add, Nat.mul_add]; omega
+  have e3 : b * (b + 1) = b * b + b := by rw [Nat.mul_add, Nat.mul_one]
+  have e4 : (b + d + 1) * (b + d + 1) = b * b + 2 * (b * d) + d * d + 2 * b + 2 * d + 1 := by
+    have hx : b + d + 1 = b + (d + 1) := by omega
+    rw [hx, Nat.add_mul, Nat.mul_add, Nat.mul_add, Nat.mul_add, Nat.mul_comm (d + 1) b, Nat.mul_add, e2]
+    omega
+  rw [e1, e2, e3, e4]; omega
+
+private theorem two_add_mul_sq_id01 (b d : Nat) :
+    1 + b * (2 * (b + d) + 1) + d * (d + 1) =
+    b * b + ((b + d) * (b + d) + (b + d) + 1) := by
+  have e1 : b * (2 * (b + d) + 1) = 2 * (b * b) + 2 * (b * d) + b := by
+    have ha : 2 * (b + d) + 1 = 2 * b + (2 * d + 1) := by omega
+    rw [ha, Nat.mul_add, Nat.mul_add, Nat.mul_comm b (2 * b), Nat.mul_assoc 2 b b]
+    rw [Nat.mul_comm b (2 * d), Nat.mul_assoc 2 d b, Nat.mul_comm d b]
+    omega
+  have e2 : d * (d + 1) = d * d + d := by rw [Nat.mul_add, Nat.mul_one]
+  have e3 : (b + d) * (b + d) = b * b + 2 * (b * d) + d * d := by
+    rw [Nat.add_mul, Nat.mul_add, Nat.mul_add, Nat.mul_comm d b]; omega
+  rw [e1, e2, e3]; omega
+
+private theorem two_add_mul_sq_id10 (b d : Nat) :
+    1 + (2 * b + 1) * (b + d + 1) + d * (d + 1) =
+    (b + 1) * b + ((b + d + 1) * (b + d + 1) + 1) := by
+  have e1 : (2 * b + 1) * (b + d + 1) = 2 * (b * b) + 2 * (b * d) + 3 * b + d + 1 := by
+    rw [Nat.add_mul, Nat.one_mul, Nat.mul_add, Nat.mul_add, Nat.mul_comm (2 * b) b,
+      ← Nat.mul_assoc, Nat.mul_comm b 2, Nat.mul_assoc 2 b b,
+      Nat.mul_assoc 2 b d, Nat.mul_one]
+    omega
+  have e2 : d * (d + 1) = d * d + d := by rw [Nat.mul_add, Nat.mul_one]
+  have e3 : (b + 1) * b = b * b + b := by rw [Nat.add_mul, Nat.one_mul]
+  have e4 : (b + d + 1) * (b + d + 1) = b * b + 2 * (b * d) + d * d + 2 * b + 2 * d + 1 := by
+    have hx : b + d + 1 = b + (d + 1) := by omega
+    have ed : (d + 1) * (d + 1) = d * d + 2 * d + 1 := by
+      rw [Nat.add_mul, Nat.mul_add, Nat.mul_add]; omega
+    rw [hx, Nat.add_mul, Nat.mul_add, Nat.mul_add, Nat.mul_add, Nat.mul_comm (d + 1) b, Nat.mul_add, ed]
+    omega
+  rw [e1, e2, e3, e4]; omega
+
+private theorem two_add_mul_sq_id11 (b d : Nat) :
+    1 + 2 * (b + d + 1) * b + (d + 1) * (d + 1) =
+    b * b + ((b + d + 1) * (b + d + 1) + 1) := by
+  have e1 : 2 * (b + d + 1) * b = 2 * (b * b) + 2 * (b * d) + 2 * b := by
+    have h1 : 2 * (b + d + 1) = 2 * b + 2 * d + 2 := by omega
+    rw [h1, Nat.add_mul, Nat.add_mul, Nat.mul_assoc 2 b b, Nat.mul_assoc 2 d b, Nat.mul_comm d b]
+  have e2 : (d + 1) * (d + 1) = d * d + 2 * d + 1 := by
+    rw [Nat.add_mul, Nat.mul_add, Nat.mul_add]; omega
+  have e3 : (b + d + 1) * (b + d + 1) = b * b + 2 * (b * d) + d * d + 2 * b + 2 * d + 1 := by
+    have hx : b + d + 1 = b + (d + 1) := by omega
+    rw [hx, Nat.add_mul, Nat.mul_add, Nat.mul_add, Nat.mul_add, Nat.mul_comm (d + 1) b, Nat.mul_add, e2]
+    omega
+  rw [e1, e2, e3]; omega
+
+/-- Theorem 1 Part 2 (`eq:m2m_ab_q0`): sum of single-arc, disjoint two-arc, and
+    overlapping `1^p 2^k 1^q` vector counts equals `m + m(r-1)(m-1)/2 - m ⌊r/2⌋ ⌊(r-1)/2⌋`
+    for all `m ≥ 2` and `1 ≤ r < m`. -/
+def parikhQ0SumCount (m r : Nat) : Nat :=
+  m + (m * (r - 1) * (m - 1 - r)) / 2 + overlapAux m r (r / 2)
+
+def parikhQ0Closed (m r : Nat) : Nat :=
+  m + (m * (r - 1) * (m - 1)) / 2 - m * ((r / 2) * ((r - 1) / 2))
+
+theorem thm2_q0_parikh_sum (m r : Nat) (hr1 : 1 ≤ r) (hrm : r < m) :
+    parikhQ0SumCount m r = parikhQ0Closed m r := by
+  unfold parikhQ0SumCount parikhQ0Closed
+  rw [overlapAux_eq m r (r / 2) (Nat.le_refl _)]
+  by_cases hm2 : m % 2 = 0 <;> by_cases hr2 : r % 2 = 0
+  · obtain ⟨a, ha⟩ : ∃ a, m = 2 * a := ⟨m / 2, by omega⟩
+    obtain ⟨b, hb⟩ : ∃ b, r = 2 * (b + 1) := ⟨r / 2 - 1, by omega⟩
+    have hdiv_r : r / 2 = b + 1 := by omega
+    have hdiv_rm1 : (r - 1) / 2 = b := by omega
+    have hrm_half : r - r / 2 = b + 1 := by omega
+    have hd1 : (m * (r - 1) * (m - 1 - r)) / 2 = a * (2 * b + 1) * (2 * a - 2 * b - 3) := by
+      have hx : m * (r - 1) * (m - 1 - r) = 2 * (a * (2 * b + 1) * (2 * a - 2 * b - 3)) := by
+        rw [ha, hb]
+        have h1 : 2 * (b + 1) - 1 = 2 * b + 1 := by omega
+        have h2 : 2 * a - 1 - 2 * (b + 1) = 2 * a - 2 * b - 3 := by omega
+        rw [h1, h2]; simp only [Nat.mul_assoc]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    have hd2 : (m * (r - 1) * (m - 1)) / 2 = a * (2 * b + 1) * (2 * a - 1) := by
+      have hx : m * (r - 1) * (m - 1) = 2 * (a * (2 * b + 1) * (2 * a - 1)) := by
+        rw [ha, hb]
+        have h1 : 2 * (b + 1) - 1 = 2 * b + 1 := by omega
+        rw [h1]; simp only [Nat.mul_assoc]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    rw [hd1, hd2, hrm_half, hdiv_r, hdiv_rm1, ha]
+    have hl : 2 * a - 1 = (2 * a - 2 * b - 3) + (2 * b + 2) := by omega
+    have hid : a * (2 * b + 1) * (2 * a - 1) =
+        a * (2 * b + 1) * (2 * a - 2 * b - 3) + a * (2 * b + 1) * (2 * b + 2) := by
+      rw [hl, Nat.mul_add]
+    have hid2 : 2 * a * ((b + 1) * (b + 1)) + 2 * a * ((b + 1) * b) =
+        a * (2 * b + 1) * (2 * b + 2) := by
+      have he1 : (b + 1) * (b + 1) + (b + 1) * b = (b + 1) * (2 * b + 1) := by
+        rw [← Nat.mul_add]; congr 1; omega
+      have he2 : 2 * a * ((b + 1) * (b + 1)) + 2 * a * ((b + 1) * b) =
+          2 * a * ((b + 1) * (2 * b + 1)) := by rw [← Nat.mul_add, he1]
+      rw [he2]
+      have he3 : 2 * (b + 1) = 2 * b + 2 := by omega
+      calc 2 * a * ((b + 1) * (2 * b + 1))
+          = a * 2 * ((b + 1) * (2 * b + 1)) := by rw [Nat.mul_comm 2 a]
+        _ = a * ((2 * (b + 1)) * (2 * b + 1)) := by simp only [Nat.mul_assoc]
+        _ = a * ((2 * b + 2) * (2 * b + 1)) := by rw [he3]
+        _ = a * ((2 * b + 1) * (2 * b + 2)) := by rw [Nat.mul_comm (2 * b + 2) (2 * b + 1)]
+        _ = a * (2 * b + 1) * (2 * b + 2) := by rw [Nat.mul_assoc]
+    have hle : 2 * a * ((b + 1) * b) ≤ 2 * a + a * (2 * b + 1) * (2 * a - 1) := by omega
+    omega
+  · obtain ⟨a, ha⟩ : ∃ a, m = 2 * a := ⟨m / 2, by omega⟩
+    obtain ⟨b, hb⟩ : ∃ b, r = 2 * b + 1 := ⟨r / 2, by omega⟩
+    have hdiv_r : r / 2 = b := by omega
+    have hdiv_rm1 : (r - 1) / 2 = b := by omega
+    have hrm_half : r - r / 2 = b + 1 := by omega
+    have hd1 : (m * (r - 1) * (m - 1 - r)) / 2 = 2 * a * b * (2 * a - 2 * b - 2) := by
+      have hx : m * (r - 1) * (m - 1 - r) = 2 * (2 * a * b * (2 * a - 2 * b - 2)) := by
+        rw [ha, hb]
+        have h1 : 2 * b + 1 - 1 = 2 * b := by omega
+        have h2 : 2 * a - 1 - (2 * b + 1) = 2 * a - 2 * b - 2 := by omega
+        rw [h1, h2]
+        rw [Nat.mul_assoc 2 a (2 * b), Nat.mul_left_comm a 2 b, ← Nat.mul_assoc 2 a b,
+          Nat.mul_assoc 2 (2 * a * b) (2 * a - 2 * b - 2)]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    have hd2 : (m * (r - 1) * (m - 1)) / 2 = 2 * a * b * (2 * a - 1) := by
+      have hx : m * (r - 1) * (m - 1) = 2 * (2 * a * b * (2 * a - 1)) := by
+        rw [ha, hb]
+        have h1 : 2 * b + 1 - 1 = 2 * b := by omega
+        rw [h1]
+        calc 2 * a * (2 * b) * (2 * a - 1)
+            = 2 * (a * (2 * b) * (2 * a - 1)) := by simp only [Nat.mul_assoc]
+          _ = 2 * (2 * a * b * (2 * a - 1)) := by
+            rw [Nat.mul_left_comm a 2 b]; simp only [Nat.mul_assoc]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    rw [hd1, hd2, hrm_half, hdiv_r, hdiv_rm1, ha]
+    have hl : 2 * a - 1 = (2 * a - 2 * b - 2) + (2 * b + 1) := by omega
+    have hid : 2 * a * b * (2 * a - 1) =
+        2 * a * b * (2 * a - 2 * b - 2) + 2 * a * b * (2 * b + 1) := by
+      rw [hl, Nat.mul_add]
+    have hid2 : 2 * a * (b * (b + 1)) + 2 * a * (b * b) = 2 * a * b * (2 * b + 1) := by
+      have he1 : b * (b + 1) + b * b = b * (2 * b + 1) := by
+        rw [← Nat.mul_add]; congr 1; omega
+      rw [← Nat.mul_add, he1]; simp only [Nat.mul_assoc]
+    have hle : 2 * a * (b * b) ≤ 2 * a + 2 * a * b * (2 * a - 1) := by omega
+    omega
+  · obtain ⟨a, ha⟩ : ∃ a, m = 2 * a + 1 := ⟨m / 2, by omega⟩
+    obtain ⟨b, hb⟩ : ∃ b, r = 2 * (b + 1) := ⟨r / 2 - 1, by omega⟩
+    have hdiv_r : r / 2 = b + 1 := by omega
+    have hdiv_rm1 : (r - 1) / 2 = b := by omega
+    have hrm_half : r - r / 2 = b + 1 := by omega
+    have hd1 : (m * (r - 1) * (m - 1 - r)) / 2 = (2 * a + 1) * (2 * b + 1) * (a - b - 1) := by
+      have hx : m * (r - 1) * (m - 1 - r) = 2 * ((2 * a + 1) * (2 * b + 1) * (a - b - 1)) := by
+        rw [ha, hb]
+        have h1 : 2 * (b + 1) - 1 = 2 * b + 1 := by omega
+        have h2 : 2 * a + 1 - 1 - 2 * (b + 1) = 2 * (a - b - 1) := by omega
+        rw [h1, h2, Nat.mul_left_comm ((2 * a + 1) * (2 * b + 1)) 2 (a - b - 1)]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    have hd2 : (m * (r - 1) * (m - 1)) / 2 = (2 * a + 1) * (2 * b + 1) * a := by
+      have hx : m * (r - 1) * (m - 1) = 2 * ((2 * a + 1) * (2 * b + 1) * a) := by
+        rw [ha, hb]
+        have h1 : 2 * (b + 1) - 1 = 2 * b + 1 := by omega
+        have h2 : 2 * a + 1 - 1 = 2 * a := by omega
+        rw [h1, h2, Nat.mul_left_comm ((2 * a + 1) * (2 * b + 1)) 2 a]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    rw [hd1, hd2, hrm_half, hdiv_r, hdiv_rm1, ha]
+    have ha_sub : a = (a - b - 1) + (b + 1) := by omega
+    have hid : (2 * a + 1) * (2 * b + 1) * a =
+        (2 * a + 1) * (2 * b + 1) * (a - b - 1) + (2 * a + 1) * (2 * b + 1) * (b + 1) := by
+      have hrw := congrArg ((2 * a + 1) * (2 * b + 1) * ·) ha_sub
+      rw [Nat.mul_add ((2 * a + 1) * (2 * b + 1))] at hrw
+      exact hrw
+    have hid2 : (2 * a + 1) * ((b + 1) * (b + 1)) + (2 * a + 1) * ((b + 1) * b) =
+        (2 * a + 1) * (2 * b + 1) * (b + 1) := by
+      have he1 : (b + 1) * (b + 1) + (b + 1) * b = (b + 1) * (2 * b + 1) := by
+        rw [← Nat.mul_add]; congr 1; omega
+      rw [← Nat.mul_add, he1, Nat.mul_comm (b + 1) (2 * b + 1)]; simp only [Nat.mul_assoc]
+    have hle : (2 * a + 1) * ((b + 1) * b) ≤ (2 * a + 1) + (2 * a + 1) * (2 * b + 1) * a := by omega
+    omega
+  · obtain ⟨a, ha⟩ : ∃ a, m = 2 * a + 1 := ⟨m / 2, by omega⟩
+    obtain ⟨b, hb⟩ : ∃ b, r = 2 * b + 1 := ⟨r / 2, by omega⟩
+    have hdiv_r : r / 2 = b := by omega
+    have hdiv_rm1 : (r - 1) / 2 = b := by omega
+    have hrm_half : r - r / 2 = b + 1 := by omega
+    have hd1 : (m * (r - 1) * (m - 1 - r)) / 2 = (2 * a + 1) * b * (2 * a - 2 * b - 1) := by
+      have hx : m * (r - 1) * (m - 1 - r) = 2 * ((2 * a + 1) * b * (2 * a - 2 * b - 1)) := by
+        rw [ha, hb]
+        have h1 : 2 * b + 1 - 1 = 2 * b := by omega
+        have h2 : 2 * a + 1 - 1 - (2 * b + 1) = 2 * a - 2 * b - 1 := by omega
+        rw [h1, h2, Nat.mul_left_comm (2 * a + 1) 2 b, Nat.mul_assoc 2 ((2 * a + 1) * b)]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    have hd2 : (m * (r - 1) * (m - 1)) / 2 = (2 * a + 1) * b * (2 * a) := by
+      have hx : m * (r - 1) * (m - 1) = 2 * ((2 * a + 1) * b * (2 * a)) := by
+        rw [ha, hb]
+        have h1 : 2 * b + 1 - 1 = 2 * b := by omega
+        have h2 : 2 * a + 1 - 1 = 2 * a := by omega
+        rw [h1, h2, Nat.mul_left_comm (2 * a + 1) 2 b, Nat.mul_assoc 2 ((2 * a + 1) * b)]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    rw [hd1, hd2, hrm_half, hdiv_r, hdiv_rm1, ha]
+    have ha2 : 2 * a = (2 * a - 2 * b - 1) + (2 * b + 1) := by omega
+    have hid : (2 * a + 1) * b * (2 * a) =
+        (2 * a + 1) * b * (2 * a - 2 * b - 1) + (2 * a + 1) * b * (2 * b + 1) := by
+      have hrw := congrArg ((2 * a + 1) * b * ·) ha2
+      rw [Nat.mul_add ((2 * a + 1) * b)] at hrw
+      exact hrw
+    have hid2 : (2 * a + 1) * (b * (b + 1)) + (2 * a + 1) * (b * b) =
+        (2 * a + 1) * b * (2 * b + 1) := by
+      have he1 : b * (b + 1) + b * b = b * (2 * b + 1) := by
+        rw [← Nat.mul_add]; congr 1; omega
+      rw [← Nat.mul_add, he1]; simp only [Nat.mul_assoc]
+    have hle : (2 * a + 1) * (b * b) ≤ (2 * a + 1) + (2 * a + 1) * b * (2 * a) := by omega
+    omega
+
+/-- Theorem 1 Part 2 (`eq:m2m_ab_qr`): adding negative-entry difference vectors
+    `∑_{t=1}^{⌊(m-r)/2⌋} m(m - 2t - r + 1)` to `parikhQ0SumCount` yields `(3.6)`
+    for all `m ≥ 2` and `1 ≤ r < m`. -/
+def parikhQrSumCount (m r : Nat) : Nat :=
+  parikhQ0SumCount m r + overlapAux m (m - r) ((m - r) / 2)
+
+def parikhQrClosed (m r : Nat) : Nat :=
+  if m % 2 = 1 then (m * (m * m - 2 * m + 5)) / 4
+  else if r % 2 = 1 then (m * (m * m - 2 * m + 4)) / 4
+  else (m * (m * m - 2 * m + 6)) / 4
+
+private theorem qr_scale_id (K u v w r : Nat) (hle : v ≤ u) (hid : u + w = v + r) :
+    K * u - K * v + K * w = K * r := by
+  have hkv : K * v ≤ K * u := Nat.mul_le_mul_left K hle
+  have hkid := congrArg (K * ·) hid
+  rw [Nat.mul_add K u w, Nat.mul_add K v r] at hkid
+  omega
+
+theorem thm2_qr_parikh_sum (m r : Nat) (hr1 : 1 ≤ r) (hrm : r < m) :
+    parikhQrSumCount m r = parikhQrClosed m r := by
+  unfold parikhQrSumCount parikhQrClosed
+  rw [thm2_q0_parikh_sum m r hr1 hrm, overlapAux_eq m (m - r) ((m - r) / 2) (Nat.le_refl _)]
+  unfold parikhQ0Closed
+  rw [half_prod_eq_sq_div4 (m - r)]
+  by_cases hm2 : m % 2 = 0 <;> by_cases hr2 : r % 2 = 0
+  · obtain ⟨a, ha⟩ : ∃ a, m = 2 * (a + 1) := ⟨m / 2 - 1, by omega⟩
+    obtain ⟨b, hb⟩ : ∃ b, r = 2 * (b + 1) := ⟨r / 2 - 1, by omega⟩
+    obtain ⟨d, hd⟩ : ∃ d, a = b + d + 1 := ⟨a - b - 1, by omega⟩
+    have hm1_f : m % 2 ≠ 1 := by omega
+    have hr1_f : r % 2 ≠ 1 := by omega
+    simp only [hm1_f, ↓reduceIte, hr1_f]
+    have hd1 : (m * (r - 1) * (m - 1)) / 2 = (a + 1) * ((2 * b + 1) * (2 * a + 1)) := by
+      have hx : m * (r - 1) * (m - 1) = 2 * ((a + 1) * ((2 * b + 1) * (2 * a + 1))) := by
+        rw [ha, hb]
+        have hx1 : 2 * (b + 1) - 1 = 2 * b + 1 := by omega
+        have hx2 : 2 * (a + 1) - 1 = 2 * a + 1 := by omega
+        rw [hx1, hx2]; simp only [Nat.mul_assoc]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    have hd2 : (r / 2) * ((r - 1) / 2) = b * (b + 1) := by
+      rw [hb]
+      have hx1 : (2 * (b + 1)) / 2 = b + 1 := by omega
+      have hx2 : (2 * (b + 1) - 1) / 2 = b := by omega
+      rw [hx1, hx2, Nat.mul_comm]
+    have hd3 : ((m - r) * (m - r)) / 4 = (d + 1) * (d + 1) := by
+      have hmr : m - r = 2 * (d + 1) := by omega
+      have hx : (m - r) * (m - r) = 4 * ((d + 1) * (d + 1)) := by
+        rw [hmr, Nat.mul_assoc 2 (d + 1), Nat.mul_left_comm (d + 1) 2 (d + 1), ← Nat.mul_assoc]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    have hd4 : (m * (m * m - 2 * m + 6)) / 4 = (a + 1) * (2 * (a * a) + 2 * a + 3) := by
+      have hsq : m * m = 4 * (a * a) + 8 * a + 4 := by
+        rw [ha, Nat.mul_assoc 2 (a + 1), Nat.mul_left_comm (a + 1) 2 (a + 1), ← Nat.mul_assoc]
+        have h1 : (a + 1) * (a + 1) = a * a + 2 * a + 1 := by
+          rw [Nat.add_mul, Nat.mul_add, Nat.mul_add]; omega
+        rw [h1, Nat.mul_add, Nat.mul_add]; omega
+      have hm2' : 2 * m = 4 * a + 4 := by rw [ha]; omega
+      have hsub : m * m - 2 * m + 6 = 2 * (2 * (a * a) + 2 * a + 3) := by
+        have hr : 2 * (2 * (a * a) + 2 * a + 3) = 4 * (a * a) + 4 * a + 6 := by
+          rw [Nat.mul_add, Nat.mul_add]
+          have h22 : 2 * (2 * (a * a)) = 4 * (a * a) := by
+            rw [← Nat.mul_assoc 2 2 (a * a)]
+          rw [h22]; omega
+        rw [hsq, hm2', hr]; omega
+      have hx : m * (m * m - 2 * m + 6) = 4 * ((a + 1) * (2 * (a * a) + 2 * a + 3)) := by
+        rw [hsub, ha, Nat.mul_assoc 2 (a + 1), Nat.mul_left_comm (a + 1) 2 _, ← Nat.mul_assoc]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    have hlt2 : 2 * (b * (b + 1)) ≤ (2 * b + 1) * (2 * (b + d + 1) + 1) := by
+      have h1 : b ≤ 2 * b + 1 := by omega
+      have h2 : b + 1 ≤ b + d + 1 := by omega
+      have hlt : b * (b + 1) ≤ (2 * b + 1) * (b + d + 1) := by
+        calc b * (b + 1) ≤ (2 * b + 1) * (b + 1) := Nat.mul_le_mul_right _ h1
+          _ ≤ (2 * b + 1) * (b + d + 1) := Nat.mul_le_mul_left _ h2
+      have hs : (2 * b + 1) * (2 * (b + d + 1) + 1) =
+          (2 * b + 1) * (2 * (b + d + 1)) + (2 * b + 1) := by rw [Nat.mul_add, Nat.mul_one]
+      have hs2 : (2 * b + 1) * (2 * (b + d + 1)) = 2 * ((2 * b + 1) * (b + d + 1)) := by
+        rw [Nat.mul_left_comm (2 * b + 1) 2 (b + d + 1)]
+      omega
+    have hle : 2 * (b * (b + 1)) ≤ 2 + (2 * b + 1) * (2 * (b + d + 1) + 1) := by omega
+    rw [hd1, hd2, hd3, hd4, ha, hd]
+    have hbd : b + d + 1 + 1 = b + d + 2 := by omega
+    rw [hbd]
+    have hK1 : 2 * (b + d + 2) + (b + d + 2) * ((2 * b + 1) * (2 * (b + d + 1) + 1)) =
+        (b + d + 2) * (2 + (2 * b + 1) * (2 * (b + d + 1) + 1)) := by
+      rw [Nat.mul_add (b + d + 2) 2 _, Nat.mul_comm (b + d + 2) 2]
+    have hm1 : 2 * (b + d + 2) * (b * (b + 1)) = (b + d + 2) * (2 * (b * (b + 1))) := by
+      rw [Nat.mul_comm 2 (b + d + 2), Nat.mul_assoc]
+    have hm2' : 2 * (b + d + 2) * ((d + 1) * (d + 1)) = (b + d + 2) * (2 * ((d + 1) * (d + 1))) := by
+      rw [Nat.mul_comm 2 (b + d + 2), Nat.mul_assoc]
+    rw [hK1, hm1, hm2']
+    exact qr_scale_id (b + d + 2) _ _ _ _ hle (two_add_mul_sq_id00 b d)
+  · obtain ⟨a, ha⟩ : ∃ a, m = 2 * (a + 1) := ⟨m / 2 - 1, by omega⟩
+    obtain ⟨b, hb⟩ : ∃ b, r = 2 * b + 1 := ⟨r / 2, by omega⟩
+    obtain ⟨d, hd⟩ : ∃ d, a = b + d := ⟨a - b, by omega⟩
+    have hm1_f : m % 2 ≠ 1 := by omega
+    have hr1_t : r % 2 = 1 := by omega
+    simp only [hm1_f, ↓reduceIte, hr1_t]
+    have hd1 : (m * (r - 1) * (m - 1)) / 2 = 2 * (a + 1) * (b * (2 * a + 1)) := by
+      have hx : m * (r - 1) * (m - 1) = 2 * (2 * (a + 1) * (b * (2 * a + 1))) := by
+        rw [ha, hb]
+        have hx1 : 2 * b + 1 - 1 = 2 * b := by omega
+        have hx2 : 2 * (a + 1) - 1 = 2 * a + 1 := by omega
+        rw [hx1, hx2, Nat.mul_left_comm (2 * (a + 1)) 2 b,
+          Nat.mul_assoc 2 (2 * (a + 1) * b) (2 * a + 1),
+          Nat.mul_assoc (2 * (a + 1)) b (2 * a + 1)]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    have hd2 : (r / 2) * ((r - 1) / 2) = b * b := by
+      rw [hb]
+      have hx1 : (2 * b + 1) / 2 = b := by omega
+      have hx2 : (2 * b + 1 - 1) / 2 = b := by omega
+      rw [hx1, hx2]
+    have hd3 : ((m - r) * (m - r)) / 4 = d * (d + 1) := by
+      have hmr : m - r = 2 * d + 1 := by omega
+      have hx : (m - r) * (m - r) = 4 * (d * (d + 1)) + 1 := by
+        rw [hmr, Nat.add_mul, Nat.mul_add, Nat.mul_add]
+        have hdd : (2 * d) * (2 * d) = 4 * (d * d) := by
+          rw [Nat.mul_assoc 2 d (2 * d), Nat.mul_left_comm d 2 d, ← Nat.mul_assoc]
+        have hdp : d * (d + 1) = d * d + d := by rw [Nat.mul_add, Nat.mul_one]
+        rw [hdd, hdp]; omega
+      rw [hx]; omega
+    have hd4 : (m * (m * m - 2 * m + 4)) / 4 = 2 * (a + 1) * (a * a + a + 1) := by
+      have hsq : m * m = 4 * (a * a) + 8 * a + 4 := by
+        rw [ha, Nat.mul_assoc 2 (a + 1), Nat.mul_left_comm (a + 1) 2 (a + 1), ← Nat.mul_assoc]
+        have h1 : (a + 1) * (a + 1) = a * a + 2 * a + 1 := by
+          rw [Nat.add_mul, Nat.mul_add, Nat.mul_add]; omega
+        rw [h1, Nat.mul_add, Nat.mul_add]; omega
+      have hm2' : 2 * m = 4 * a + 4 := by rw [ha]; omega
+      have hsub : m * m - 2 * m + 4 = 4 * (a * a + a + 1) := by
+        have hr : 4 * (a * a + a + 1) = 4 * (a * a) + 4 * a + 4 := by rw [Nat.mul_add, Nat.mul_add]
+        rw [hsq, hm2', hr]; omega
+      have hx : m * (m * m - 2 * m + 4) = 4 * (2 * (a + 1) * (a * a + a + 1)) := by
+        rw [hsub, Nat.mul_left_comm m 4 _, ha]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    have hle : b * b ≤ 1 + b * (2 * (b + d) + 1) := by
+      have h1 : b ≤ 2 * (b + d) + 1 := by omega
+      have h2 : b * b ≤ b * (2 * (b + d) + 1) := Nat.mul_le_mul_left b h1
+      omega
+    rw [hd1, hd2, hd3, hd4, ha, hd]
+    have hK1 : 2 * (b + d + 1) + 2 * (b + d + 1) * (b * (2 * (b + d) + 1)) =
+        (2 * (b + d + 1)) * (1 + b * (2 * (b + d) + 1)) := by
+      rw [Nat.mul_add (2 * (b + d + 1)) 1 _, Nat.mul_one]
+    rw [hK1]
+    exact qr_scale_id (2 * (b + d + 1)) _ _ _ _ hle (two_add_mul_sq_id01 b d)
+  · obtain ⟨a, ha⟩ : ∃ a, m = 2 * a + 1 := ⟨m / 2, by omega⟩
+    obtain ⟨b, hb⟩ : ∃ b, r = 2 * (b + 1) := ⟨r / 2 - 1, by omega⟩
+    obtain ⟨d, hd⟩ : ∃ d, a = b + d + 1 := ⟨a - b - 1, by omega⟩
+    have hm1_t : m % 2 = 1 := by omega
+    simp only [hm1_t, ↓reduceIte]
+    have hd1 : (m * (r - 1) * (m - 1)) / 2 = (2 * a + 1) * ((2 * b + 1) * a) := by
+      have hx : m * (r - 1) * (m - 1) = 2 * ((2 * a + 1) * ((2 * b + 1) * a)) := by
+        rw [ha, hb]
+        have hx1 : 2 * (b + 1) - 1 = 2 * b + 1 := by omega
+        have hx2 : 2 * a + 1 - 1 = 2 * a := by omega
+        rw [hx1, hx2, Nat.mul_assoc (2 * a + 1) (2 * b + 1) (2 * a),
+          Nat.mul_left_comm (2 * b + 1) 2 a, Nat.mul_left_comm (2 * a + 1) 2 ((2 * b + 1) * a)]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    have hd2 : (r / 2) * ((r - 1) / 2) = (b + 1) * b := by
+      rw [hb]
+      have hx1 : (2 * (b + 1)) / 2 = b + 1 := by omega
+      have hx2 : (2 * (b + 1) - 1) / 2 = b := by omega
+      rw [hx1, hx2]
+    have hd3 : ((m - r) * (m - r)) / 4 = d * (d + 1) := by
+      have hmr : m - r = 2 * d + 1 := by omega
+      have hx : (m - r) * (m - r) = 4 * (d * (d + 1)) + 1 := by
+        rw [hmr, Nat.add_mul, Nat.mul_add, Nat.mul_add]
+        have hdd : (2 * d) * (2 * d) = 4 * (d * d) := by
+          rw [Nat.mul_assoc 2 d (2 * d), Nat.mul_left_comm d 2 d, ← Nat.mul_assoc]
+        have hdp : d * (d + 1) = d * d + d := by rw [Nat.mul_add, Nat.mul_one]
+        rw [hdd, hdp]; omega
+      rw [hx]; omega
+    have hd4 : (m * (m * m - 2 * m + 5)) / 4 = (2 * a + 1) * (a * a + 1) := by
+      have hsq : m * m = 4 * (a * a) + 4 * a + 1 := by
+        rw [ha, Nat.add_mul, Nat.mul_add, Nat.mul_add]
+        have haa : (2 * a) * (2 * a) = 4 * (a * a) := by
+          rw [Nat.mul_assoc 2 a (2 * a), Nat.mul_left_comm a 2 a, ← Nat.mul_assoc]
+        rw [haa]; omega
+      have hm2' : 2 * m = 4 * a + 2 := by rw [ha]; omega
+      have haa1 : 1 ≤ a * a := Nat.mul_pos (by omega) (by omega)
+      have hsub : m * m - 2 * m + 5 = 4 * (a * a + 1) := by
+        have hr : 4 * (a * a + 1) = 4 * (a * a) + 4 := by rw [Nat.mul_add]
+        rw [hsq, hm2', hr]; omega
+      have hx : m * (m * m - 2 * m + 5) = 4 * ((2 * a + 1) * (a * a + 1)) := by
+        rw [hsub, Nat.mul_left_comm m 4 _, ha]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    have hle : (b + 1) * b ≤ 1 + (2 * b + 1) * (b + d + 1) := by
+      have h1 : b + 1 ≤ b + d + 1 := by omega
+      have h2 : b ≤ 2 * b + 1 := by omega
+      have hp : (b + 1) * b ≤ (2 * b + 1) * (b + d + 1) := by
+        calc (b + 1) * b ≤ (b + d + 1) * (2 * b + 1) := Nat.mul_le_mul h1 h2
+          _ = (2 * b + 1) * (b + d + 1) := Nat.mul_comm _ _
+      omega
+    rw [hd1, hd2, hd3, hd4, ha, hd]
+    have hK1 : (2 * (b + d + 1) + 1) + (2 * (b + d + 1) + 1) * ((2 * b + 1) * (b + d + 1)) =
+        (2 * (b + d + 1) + 1) * (1 + (2 * b + 1) * (b + d + 1)) := by
+      rw [Nat.mul_add (2 * (b + d + 1) + 1) 1 _, Nat.mul_one]
+    rw [hK1]
+    exact qr_scale_id (2 * (b + d + 1) + 1) _ _ _ _ hle (two_add_mul_sq_id10 b d)
+  · obtain ⟨a, ha⟩ : ∃ a, m = 2 * a + 1 := ⟨m / 2, by omega⟩
+    obtain ⟨b, hb⟩ : ∃ b, r = 2 * b + 1 := ⟨r / 2, by omega⟩
+    obtain ⟨d, hd⟩ : ∃ d, a = b + d + 1 := ⟨a - b - 1, by omega⟩
+    have hm1_t : m % 2 = 1 := by omega
+    simp only [hm1_t, ↓reduceIte]
+    have hd1 : (m * (r - 1) * (m - 1)) / 2 = (2 * a + 1) * (b * (2 * a)) := by
+      have hx : m * (r - 1) * (m - 1) = 2 * ((2 * a + 1) * (b * (2 * a))) := by
+        rw [ha, hb]
+        have hx1 : 2 * b + 1 - 1 = 2 * b := by omega
+        have hx2 : 2 * a + 1 - 1 = 2 * a := by omega
+        rw [hx1, hx2, Nat.mul_left_comm (2 * a + 1) 2 b,
+          Nat.mul_assoc 2 ((2 * a + 1) * b) (2 * a), Nat.mul_assoc (2 * a + 1) b (2 * a)]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    have hd2 : (r / 2) * ((r - 1) / 2) = b * b := by
+      rw [hb]
+      have hx1 : (2 * b + 1) / 2 = b := by omega
+      have hx2 : (2 * b + 1 - 1) / 2 = b := by omega
+      rw [hx1, hx2]
+    have hd3 : ((m - r) * (m - r)) / 4 = (d + 1) * (d + 1) := by
+      have hmr : m - r = 2 * (d + 1) := by omega
+      have hx : (m - r) * (m - r) = 4 * ((d + 1) * (d + 1)) := by
+        rw [hmr, Nat.mul_assoc 2 (d + 1), Nat.mul_left_comm (d + 1) 2 (d + 1), ← Nat.mul_assoc]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    have hd4 : (m * (m * m - 2 * m + 5)) / 4 = (2 * a + 1) * (a * a + 1) := by
+      have hsq : m * m = 4 * (a * a) + 4 * a + 1 := by
+        rw [ha, Nat.add_mul, Nat.mul_add, Nat.mul_add]
+        have haa : (2 * a) * (2 * a) = 4 * (a * a) := by
+          rw [Nat.mul_assoc 2 a (2 * a), Nat.mul_left_comm a 2 a, ← Nat.mul_assoc]
+        rw [haa]; omega
+      have hm2' : 2 * m = 4 * a + 2 := by rw [ha]; omega
+      have haa1 : 1 ≤ a * a := Nat.mul_pos (by omega) (by omega)
+      have hsub : m * m - 2 * m + 5 = 4 * (a * a + 1) := by
+        have hr : 4 * (a * a + 1) = 4 * (a * a) + 4 := by rw [Nat.mul_add]
+        rw [hsq, hm2', hr]; omega
+      have hx : m * (m * m - 2 * m + 5) = 4 * ((2 * a + 1) * (a * a + 1)) := by
+        rw [hsub, Nat.mul_left_comm m 4 _, ha]
+      rw [hx, Nat.mul_div_right _ (by decide)]
+    have h1 : b ≤ 2 * (b + d + 1) := by omega
+    have hp : b * b ≤ b * (2 * (b + d + 1)) := Nat.mul_le_mul_left b h1
+    have hle : b * b ≤ 1 + b * (2 * (b + d + 1)) := by omega
+    have h2b : 2 * (b + d + 1) * b = b * (2 * (b + d + 1)) := Nat.mul_comm _ b
+    have hid := two_add_mul_sq_id11 b d
+    rw [h2b] at hid
+    rw [hd1, hd2, hd3, hd4, ha, hd]
+    have hK1 : (2 * (b + d + 1) + 1) + (2 * (b + d + 1) + 1) * (b * (2 * (b + d + 1))) =
+        (2 * (b + d + 1) + 1) * (1 + b * (2 * (b + d + 1))) := by
+      rw [Nat.mul_add (2 * (b + d + 1) + 1) 1 _, Nat.mul_one]
+    rw [hK1]
+    exact qr_scale_id (2 * (b + d + 1) + 1) _ _ _ _ hle hid
+
 -- Defective modulus `m = 8` carry transducer (Pisano period `π(8) = 12`) & Parikh count (`decide`)
 private def fibMod8 : List Nat := [0, 1, 1, 2, 3, 5, 0, 5, 5, 2, 7, 1]
 
@@ -379,21 +868,6 @@ private def insertSortedNat (x : Nat) : List Nat → List Nat
 private def sortUniqNat (xs : List Nat) : List Nat :=
   xs.foldl (fun acc x => insertSortedNat x acc) []
 
-/-- Exact carry transducer computing `Δ_8(c)` for single-digit `1 ≤ c ≤ 7` in `Z/8Z`. -/
-def delta8SingleDigit (c : Nat) : List Nat :=
-  -- Step 0 reads digit c; steps 1..13 track carry=1 closure around π(8)=12 until carry=0
-  let s1 := mergeUniq [] (stepTrans8 (0, 0, 0) c)
-  let initZero := (s1.filter (fun p => p.2.1 == 0)).map (fun p => p.2.2)
-  let initCar1 := mergeUniq [] (s1.filter (fun p => p.2.1 == 1))
-  let rec go : Nat → List (Nat × Nat × Nat) → List Nat → List Nat
-    | 0, _, finals => sortUniqNat finals
-    | k + 1, active, finals =>
-      let stepped := active.foldl (fun acc st => mergeUniq acc (stepTrans8 st 0)) []
-      let newFin := stepped.foldl (fun f p => if p.2.1 == 0 then pushUniq f p.2.2 else f) finals
-      let nextAct := mergeUniq [] (stepped.filter (fun p => p.2.1 == 1))
-      go k nextAct newFin
-  go 14 initCar1 initZero
-
 private def incRangeVec (base : List Nat) (start len : Nat) : List Nat :=
   (List.range 8).map fun i =>
     let cur := listGetD base i 0
@@ -410,15 +884,176 @@ private def subRangeVec (base : List Nat) (start len : Nat) : List Nat :=
       ((start + len > 8) && (i < (start + len) % 8))
     if inArc then cur - 1 else cur
 
+private structure Buckets9 where
+  b00 : List (List Nat) := []
+  b01 : List (List Nat) := []
+  b02 : List (List Nat) := []
+  b10 : List (List Nat) := []
+  b11 : List (List Nat) := []
+  b12 : List (List Nat) := []
+  b20 : List (List Nat) := []
+  b21 : List (List Nat) := []
+  b22 : List (List Nat) := []
+
+private def pushBucket9 (bk : Buckets9) (v : List Nat) : Buckets9 :=
+  match v with
+  | a :: b :: _ =>
+    if a == 0 then
+      if b == 0 then { bk with b00 := pushUniq bk.b00 v }
+      else if b == 1 then { bk with b01 := pushUniq bk.b01 v }
+      else { bk with b02 := pushUniq bk.b02 v }
+    else if a == 1 then
+      if b == 0 then { bk with b10 := pushUniq bk.b10 v }
+      else if b == 1 then { bk with b11 := pushUniq bk.b11 v }
+      else { bk with b12 := pushUniq bk.b12 v }
+    else
+      if b == 0 then { bk with b20 := pushUniq bk.b20 v }
+      else if b == 1 then { bk with b21 := pushUniq bk.b21 v }
+      else { bk with b22 := pushUniq bk.b22 v }
+  | _ => bk
+
 /-- Exact Parikh count `|P_<(8, q, 0) ∪ P_≥(8, q, 0)|` as a function of `Δ_8(q)`. -/
 def parikhCountM2m8 (deltaSet : List Nat) : Nat :=
-  let allVecs := (List.range 8).foldl (fun acc s =>
+  let bk := (List.range 8).foldl (fun acc s =>
     (List.range 8).foldl (fun acc2 x =>
       deltaSet.foldl (fun acc3 d =>
         let y := (x + d) % 8
         let v := incRangeVec (subRangeVec (List.replicate 8 1) x s) y s
-        pushUniq acc3 v) acc2) acc) ([] : List (List Nat))
-  allVecs.length
+        pushBucket9 acc3 v) acc2) acc) ({} : Buckets9)
+  bk.b00.length + bk.b01.length + bk.b02.length +
+  bk.b10.length + bk.b11.length + bk.b12.length +
+  bk.b20.length + bk.b21.length + bk.b22.length
+
+def sumRangeNat (f : Nat → Nat) : Nat → Nat
+  | 0 => 0
+  | s + 1 => sumRangeNat f s + f s
+
+/-- Exact carry-chain Fibonacci sum identity used in Theorem 1(3):
+    `∑_{j=e+1}^{e+s} F_j + F_{e+2} = F_{e+s+2}` for all `e, s ∈ ℕ`. -/
+theorem fib_carry_sum_identity (e s : Nat) :
+    sumRangeNat (fun j => fib (e + 1 + j)) s + fib (e + 2) = fib (e + s + 2) := by
+  induction s with
+  | zero => simp [sumRangeNat]
+  | succ k ih =>
+    simp only [sumRangeNat]
+    have hs1 : e + 1 + k = e + k + 1 := by omega
+    have hs2 : e + (k + 1) + 2 = (e + k + 2) + 1 := by omega
+    have hfib : fib (e + (k + 1) + 2) = fib (e + k + 2) + fib (e + k + 1) := by
+      have hh : e + (k + 1) + 2 = (e + k + 1) + 2 := by omega
+      rw [hh, fib_two_add]
+    rw [hs1, hfib]
+    omega
+
+private theorem fibMod8_step_ok :
+    ((List.range 12).all fun i =>
+      listGetD fibMod8 ((i + 2) % 12) 0 == (listGetD fibMod8 ((i + 1) % 12) 0 + listGetD fibMod8 i 0) % 8) = true := by
+  decide
+
+private theorem fib_mod8_eq_aux :
+    ∀ n : Nat, fib n % 8 = listGetD fibMod8 (n % 12) 0 := by
+  intro n
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    rcases n with _ | _ | k
+    · decide
+    · decide
+    · have hk1 : fib (k + 1) % 8 = listGetD fibMod8 ((k + 1) % 12) 0 := ih (k + 1) (by omega)
+      have hk0 : fib k % 8 = listGetD fibMod8 (k % 12) 0 := ih k (by omega)
+      rw [fib_two_add, Nat.add_mod, hk1, hk0]
+      have hrem : k % 12 < 12 := Nat.mod_lt k (by decide)
+      have hok := (List.all_eq_true.mp fibMod8_step_ok) (k % 12) (List.mem_range.mpr hrem)
+      have hmod1 : (k % 12 + 1) % 12 = (k + 1) % 12 := by omega
+      have hmod2 : (k % 12 + 2) % 12 = (k + 2) % 12 := by omega
+      rw [beq_iff_eq] at hok
+      rw [hmod1, hmod2] at hok
+      exact hok.symm
+
+theorem fib_mod8_eq (n : Nat) :
+    fib n % 8 = listGetD fibMod8 (n % 12) 0 := fib_mod8_eq_aux n
+
+/-- Exact carry transducer computing `Δ_8(c · 8^e)` starting at base-8 position `ePos % 12`. -/
+def delta8SingleDigitAt (c ePos : Nat) : List Nat :=
+  let pos0 := ePos % 12
+  let s1 := mergeUniq [] (stepTrans8 (pos0, 0, 0) c)
+  let initZero := (s1.filter (fun p => p.2.1 == 0)).map (fun p => p.2.2)
+  let initCar1 := mergeUniq [] (s1.filter (fun p => p.2.1 == 1))
+  let rec go : Nat → List (Nat × Nat × Nat) → List Nat → List Nat
+    | 0, _, finals => sortUniqNat finals
+    | k + 1, active, finals =>
+      let newFin := active.foldl (fun f st =>
+        (stepTrans8 st 0).foldl (fun f2 p => if p.2.1 == 0 then pushUniq f2 p.2.2 else f2) f) finals
+      let nextAct := active.foldl (fun a st =>
+        (stepTrans8 st 0).foldl (fun a2 p => if p.2.1 == 1 then pushUniq a2 p else a2) a) []
+      go k nextAct newFin
+  go 14 initCar1 initZero
+
+def delta8SingleDigit (c : Nat) : List Nat := delta8SingleDigitAt c 0
+
+def tau8 (c e : Nat) : Nat :=
+  (8 + (c * listGetD fibMod8 (e % 12) 0) % 8 - listGetD fibMod8 ((e + 2) % 12) 0) % 8
+
+def coset8 (t : Nat) : List Nat :=
+  sortUniqNat ([0, 1, 2, 3, 5, 7].map fun u => (t + u) % 8)
+
+private theorem m8_coset_table_ok :
+    ((List.range 12).all fun ePos =>
+      (List.range 7).all fun idx =>
+        let c := idx + 1
+        let d := delta8SingleDigitAt c ePos
+        d == coset8 (tau8 c ePos) && d.length == 6) = true := by
+  decide
+
+private theorem m8_parikh_three_level_ok :
+    ((List.range 8).all fun t =>
+      parikhCountM2m8 (coset8 t) ==
+        (if t == 3 || t == 7 then 113 else if t == 0 || t == 6 then 121 else 129)) = true := by
+  decide
+
+private theorem tau8_periodic12 (c e : Nat) : tau8 c (e % 12) = tau8 c e := by
+  unfold tau8
+  have h1 : (e % 12) % 12 = e % 12 := by omega
+  have h2 : (e % 12 + 2) % 12 = (e + 2) % 12 := by omega
+  rw [h1, h2]
+
+/-- Theorem 1 Part 3 (fixed universal coset-shift law across all `e ∈ ℕ` and `1 ≤ c ≤ 7`):
+    `Δ_8(c · 8^e) = τ(c, e) + {0, 1, 2, 3, 5, 7} (mod 8)` of exact cardinality `6`. -/
+theorem thm2_m8_coset_shift_all (e c : Nat) (hc1 : 1 ≤ c) (hc7 : c ≤ 7) :
+    delta8SingleDigitAt c (e % 12) = coset8 (tau8 c e) ∧
+    (delta8SingleDigitAt c (e % 12)).length = 6 := by
+  have he : e % 12 < 12 := Nat.mod_lt e (by decide)
+  have hcidx : c - 1 < 7 := by omega
+  have hrow := (List.all_eq_true.mp m8_coset_table_ok) (e % 12) (List.mem_range.mpr he)
+  have hcell := (List.all_eq_true.mp hrow) (c - 1) (List.mem_range.mpr hcidx)
+  have hc_eq : (c - 1) + 1 = c := by omega
+  dsimp only at hcell
+  rw [hc_eq, Bool.and_eq_true, beq_iff_eq, beq_iff_eq] at hcell
+  have hd_eq : delta8SingleDigitAt c (e % 12) = delta8SingleDigitAt c (e % 12) := rfl
+  have hm12 : (e % 12) % 12 = e % 12 := by omega
+  have hdelta_eq : delta8SingleDigitAt c e = delta8SingleDigitAt c (e % 12) := by
+    unfold delta8SingleDigitAt; rw [hm12]
+  rw [tau8_periodic12] at hcell
+  exact hcell
+
+/-- Theorem 1 Part 3 (three-level Parikh split at `m = 8`):
+    `ρ^ab(8 c · 8^e) ∈ {113, 121, 129}` determined by `τ(c, e) = (c F_e - F_{e+2}) mod 8`
+    for all `e ∈ ℕ` and `1 ≤ c ≤ 7`. -/
+theorem thm2_m8_three_level_law (e c : Nat) (hc1 : 1 ≤ c) (hc7 : c ≤ 7) :
+    parikhCountM2m8 (delta8SingleDigitAt c (e % 12)) =
+      (if tau8 c e == 3 || tau8 c e == 7 then 113
+       else if tau8 c e == 0 || tau8 c e == 6 then 121
+       else 129) := by
+  have hcos := (thm2_m8_coset_shift_all e c hc1 hc7).1
+  rw [hcos]
+  have ht : tau8 c e < 8 := by unfold tau8; exact Nat.mod_lt _ (by decide)
+  have htok := (List.all_eq_true.mp m8_parikh_three_level_ok) (tau8 c e) (List.mem_range.mpr ht)
+  rw [beq_iff_eq] at htok
+  exact htok
+
+theorem thm2_m8_q16_level_121 :
+    tau8 2 1 = 0 ∧
+    delta8SingleDigitAt 2 1 = [0, 1, 2, 3, 5, 7] ∧
+    parikhCountM2m8 (delta8SingleDigitAt 2 1) = 121 := by
+  decide
 
 theorem thm2_m8_single_digit_delta :
     ((List.range 7).all fun idx => delta8SingleDigit (idx + 1) == [0, 1, 2, 4, 6, 7]) = true := by
@@ -661,6 +1296,380 @@ theorem a2_weight_state0 (e : Nat) :
     change morphBlockWeight (k + 1) ⟨0, by decide⟩ = fib (k + 3) - 1
     rw [hs0, ih, hw1, hf2]
     omega
+
+/-- Legal length-2 factors of `x = σ^ω(0)`: `{01, 12, 23, 31, 32, 33}` (omitting `21, 22`). -/
+def legalPairsA2 : List (Fin 4 × Fin 4) :=
+  [(⟨0, by decide⟩, ⟨1, by decide⟩),
+   (⟨1, by decide⟩, ⟨2, by decide⟩),
+   (⟨2, by decide⟩, ⟨3, by decide⟩),
+   (⟨3, by decide⟩, ⟨1, by decide⟩),
+   (⟨3, by decide⟩, ⟨2, by decide⟩),
+   (⟨3, by decide⟩, ⟨3, by decide⟩)]
+
+theorem sigmaA2_legalPairs_closed :
+    (⟨0, by decide⟩, ⟨1, by decide⟩) ∈ legalPairsA2 ∧
+    (⟨2, by decide⟩, ⟨1, by decide⟩) ∉ legalPairsA2 ∧
+    (⟨2, by decide⟩, ⟨2, by decide⟩) ∉ legalPairsA2 ∧
+    (legalPairsA2.all fun (a, b) =>
+      let pa := sigmaA2 a
+      let pb := sigmaA2 b
+      ((pa.1, pa.2) ∈ legalPairsA2) &&
+      ((pa.2, pb.1) ∈ legalPairsA2) &&
+      ((pb.1, pb.2) ∈ legalPairsA2)) = true := by
+  decide
+
+def morphWord : Nat → Fin 4 → List Nat
+  | 0, s => [tauA2 s]
+  | e + 1, s =>
+    let p := sigmaA2 s
+    morphWord e p.1 ++ morphWord e p.2
+
+def listSum : List Nat → Nat
+  | [] => 0
+  | x :: xs => x + listSum xs
+
+theorem morphWord_len (e : Nat) (s : Fin 4) : (morphWord e s).length = 2 ^ e := by
+  induction e generalizing s with
+  | zero => rfl
+  | succ k ih =>
+    simp only [morphWord, List.length_append, ih, Nat.pow_succ]
+    omega
+
+private theorem listSum_append (xs ys : List Nat) :
+    listSum (xs ++ ys) = listSum xs + listSum ys := by
+  induction xs with
+  | nil => simp [listSum]
+  | cons x xs ih => simp only [List.cons_append, listSum, ih]; omega
+
+theorem morphWord_sum (e : Nat) (s : Fin 4) :
+    listSum (morphWord e s) = morphBlockWeight e s := by
+  induction e generalizing s with
+  | zero => simp [morphWord, morphBlockWeight, listSum]
+  | succ k ih =>
+    simp only [morphWord, morphBlockWeight, listSum_append, ih]
+
+private theorem listSum_drop_le (xs : List Nat) (k : Nat) :
+    listSum (xs.drop k) ≤ listSum xs := by
+  induction xs generalizing k with
+  | nil => simp [listSum]
+  | cons x xs ih =>
+    cases k with
+    | zero => simp
+    | succ r =>
+      simp only [List.drop_succ_cons, listSum]
+      have h := ih r
+      omega
+
+private theorem listSum_take_le (xs : List Nat) (k : Nat) :
+    listSum (xs.take k) ≤ listSum xs := by
+  induction xs generalizing k with
+  | nil => simp [listSum]
+  | cons x xs ih =>
+    cases k with
+    | zero => simp [listSum]
+    | succ r =>
+      simp only [List.take_succ_cons, listSum]
+      have h := ih r
+      omega
+
+private theorem listSum_drop_append_of_le (xs ys : List Nat) (k : Nat) (hk : k ≤ xs.length) :
+    (xs ++ ys).drop k = xs.drop k ++ ys := by
+  rw [List.drop_append]
+  have h0 : k - xs.length = 0 := by omega
+  rw [h0, List.drop_zero]
+
+private theorem take_append_of_le_len (xs ys : List Nat) (k : Nat) (hk : k ≤ xs.length) :
+    (xs ++ ys).take k = xs.take k := by
+  rw [List.take_append]
+  have h0 : k - xs.length = 0 := by omega
+  rw [h0, List.take_zero, List.append_nil]
+
+private theorem drop_append_add_of_le (xs ys : List Nat) (k L : Nat)
+    (hx : xs.length = L) (hk : k ≤ L) :
+    ((xs ++ ys).drop k).take L = xs.drop k ++ ys.take k := by
+  rw [listSum_drop_append_of_le xs ys k (by omega), List.take_append]
+  have hl : (xs.drop k).length = L - k := by rw [List.length_drop, hx]
+  have hle : (xs.drop k).length ≤ L := by omega
+  have h1 : (xs.drop k).take L = xs.drop k := List.take_of_length_le hle
+  have h2 : L - (xs.drop k).length = k := by omega
+  rw [h1, h2]
+
+private theorem drop_split_mid (xs ys : List Nat) (k : Nat) (hx : xs.length ≤ k) :
+    (xs ++ ys).drop k = ys.drop (k - xs.length) := by
+  rw [List.drop_append]
+  have hd : xs.drop k = [] := List.drop_of_length_le hx
+  rw [hd, List.nil_append]
+
+private theorem a2_cross_block_pair12 (e k : Nat) (hk : k ≤ 2 ^ e) :
+    listSum (((morphWord e ⟨1, by decide⟩ ++ morphWord e ⟨2, by decide⟩).drop k).take (2 ^ e)) ≤
+      fib (e + 2) := by
+  cases e with
+  | zero =>
+    have hk0 : k = 0 ∨ k = 1 := by omega
+    rcases hk0 with rfl | rfl <;> decide
+  | succ m =>
+    have hw1 : morphWord (m + 1) ⟨1, by decide⟩ =
+        morphWord m ⟨2, by decide⟩ ++ morphWord m ⟨3, by decide⟩ := rfl
+    have hw2 : morphWord (m + 1) ⟨2, by decide⟩ =
+        morphWord m ⟨1, by decide⟩ ++ morphWord m ⟨2, by decide⟩ := rfl
+    have hlen0 : (morphWord m ⟨2, by decide⟩).length = 2 ^ m := morphWord_len m _
+    have hpow : 2 ^ (m + 1) = 2 ^ m + 2 ^ m := by rw [Nat.pow_succ]; omega
+    by_cases hk_hi : 2 ^ m ≤ k
+    · have hconcat :
+          morphWord (m + 1) ⟨1, by decide⟩ ++ morphWord (m + 1) ⟨2, by decide⟩ =
+          morphWord m ⟨2, by decide⟩ ++ (morphWord m ⟨3, by decide⟩ ++ morphWord (m + 1) ⟨2, by decide⟩) := by
+        rw [hw1, List.append_assoc]
+      rw [hconcat]
+      have hdrop :
+          (morphWord m ⟨2, by decide⟩ ++ (morphWord m ⟨3, by decide⟩ ++ morphWord (m + 1) ⟨2, by decide⟩)).drop k =
+          (morphWord m ⟨3, by decide⟩ ++ morphWord (m + 1) ⟨2, by decide⟩).drop (k - 2 ^ m) := by
+        rw [← hlen0]
+        exact drop_split_mid _ _ k (by omega)
+      calc listSum (((morphWord m ⟨2, by decide⟩ ++ (morphWord m ⟨3, by decide⟩ ++ morphWord (m + 1) ⟨2, by decide⟩)).drop k).take (2 ^ (m + 1)))
+          ≤ listSum ((morphWord m ⟨2, by decide⟩ ++ (morphWord m ⟨3, by decide⟩ ++ morphWord (m + 1) ⟨2, by decide⟩)).drop k) :=
+            listSum_take_le _ _
+        _ = listSum ((morphWord m ⟨3, by decide⟩ ++ morphWord (m + 1) ⟨2, by decide⟩).drop (k - 2 ^ m)) := by rw [hdrop]
+        _ ≤ listSum (morphWord m ⟨3, by decide⟩ ++ morphWord (m + 1) ⟨2, by decide⟩) := listSum_drop_le _ _
+        _ = morphBlockWeight m ⟨3, by decide⟩ + morphBlockWeight (m + 1) ⟨2, by decide⟩ := by
+            rw [listSum_append, morphWord_sum, morphWord_sum]
+        _ = fib (m + 1 + 2) := by
+            rw [a2_weight_state3 m, (a2_weights_fib (m + 1)).2, Nat.zero_add]
+    · have hk_lt : k < 2 ^ m := by omega
+      rw [drop_append_add_of_le (morphWord (m + 1) ⟨1, by decide⟩) (morphWord (m + 1) ⟨2, by decide⟩)
+          k (2 ^ (m + 1)) (morphWord_len _ _) hk]
+      rw [hw1, hw2, listSum_drop_append_of_le _ _ k (by omega)]
+      rw [take_append_of_le_len (morphWord m ⟨1, by decide⟩) (morphWord m ⟨2, by decide⟩) k
+          (by rw [morphWord_len]; omega)]
+      rw [listSum_append, listSum_append]
+      have h1 : listSum ((morphWord m ⟨2, by decide⟩).drop k) ≤ morphBlockWeight m ⟨2, by decide⟩ := by
+        rw [← morphWord_sum]; exact listSum_drop_le _ _
+      have h2 : listSum ((morphWord m ⟨1, by decide⟩).take k) ≤ morphBlockWeight m ⟨1, by decide⟩ := by
+        rw [← morphWord_sum]; exact listSum_take_le _ _
+      have h3 : listSum (morphWord m ⟨3, by decide⟩) = 0 := by
+        rw [morphWord_sum, a2_weight_state3]
+      have hw12 := a2_weights_fib m
+      have hfib : fib (m + 1 + 2) = fib (m + 2) + fib (m + 1) := fib_two_add (m + 1)
+      omega
+
+private theorem fib_le_succ (n : Nat) : fib n ≤ fib (n + 1) := by
+  cases n with
+  | zero => decide
+  | succ k => rw [fib_two_add]; omega
+
+private theorem a2_cross_block_all :
+    ∀ e : Nat, ∀ p ∈ legalPairsA2, ∀ k ≤ 2 ^ e,
+      listSum (((morphWord e p.1 ++ morphWord e p.2).drop k).take (2 ^ e)) ≤ fib (e + 2) := by
+  intro e
+  induction e using Nat.strongRecOn with
+  | ind e ih =>
+    intro p hp k hk
+    have hpair_cases :
+        p = (⟨0, by decide⟩, ⟨1, by decide⟩) ∨
+        p = (⟨1, by decide⟩, ⟨2, by decide⟩) ∨
+        p = (⟨2, by decide⟩, ⟨3, by decide⟩) ∨
+        p = (⟨3, by decide⟩, ⟨1, by decide⟩) ∨
+        p = (⟨3, by decide⟩, ⟨2, by decide⟩) ∨
+        p = (⟨3, by decide⟩, ⟨3, by decide⟩) := by
+      simp only [legalPairsA2, List.mem_cons, List.mem_nil_iff, or_false] at hp
+      exact hp
+    rcases hpair_cases with rfl | rfl | rfl | rfl | rfl | rfl
+    · rcases e with _ | _ | m
+      · have hk0 : k = 0 ∨ k = 1 := by omega
+        rcases hk0 with rfl | rfl <;> decide
+      · have hk1 : k = 0 ∨ k = 1 ∨ k = 2 := by omega
+        rcases hk1 with rfl | rfl | rfl <;> decide
+      · rw [drop_append_add_of_le (morphWord (m + 2) ⟨0, by decide⟩) (morphWord (m + 2) ⟨1, by decide⟩)
+            k (2 ^ (m + 2)) (morphWord_len _ _) hk]
+        have hpow2 : 2 ^ (m + 2) = 2 ^ (m + 1) + 2 ^ (m + 1) := by rw [Nat.pow_succ]; omega
+        have hpow1 : 2 ^ (m + 1) = 2 ^ m + 2 ^ m := by rw [Nat.pow_succ]; omega
+        have hA : morphWord (m + 2) ⟨0, by decide⟩ =
+            morphWord (m + 1) ⟨0, by decide⟩ ++ morphWord (m + 1) ⟨1, by decide⟩ := rfl
+        have hB : morphWord (m + 2) ⟨1, by decide⟩ =
+            morphWord (m + 1) ⟨2, by decide⟩ ++ morphWord (m + 1) ⟨3, by decide⟩ := rfl
+        by_cases hk_hi : 2 ^ (m + 1) ≤ k
+        · rw [hA, drop_split_mid (morphWord (m + 1) ⟨0, by decide⟩) (morphWord (m + 1) ⟨1, by decide⟩) k
+              (by rw [morphWord_len]; omega)]
+          rw [listSum_append]
+          have hd : listSum ((morphWord (m + 1) ⟨1, by decide⟩).drop (k - (morphWord (m + 1) ⟨0, by decide⟩).length)) ≤
+              morphBlockWeight (m + 1) ⟨1, by decide⟩ := by
+            rw [← morphWord_sum]; exact listSum_drop_le _ _
+          have ht : listSum ((morphWord (m + 2) ⟨1, by decide⟩).take k) ≤
+              morphBlockWeight (m + 2) ⟨1, by decide⟩ := by
+            rw [← morphWord_sum]; exact listSum_take_le _ _
+          have hw1 : morphBlockWeight (m + 1) ⟨1, by decide⟩ = fib (m + 2) := (a2_weights_fib (m + 1)).1
+          have hw2 : morphBlockWeight (m + 2) ⟨1, by decide⟩ = fib (m + 3) := (a2_weights_fib (m + 2)).1
+          have hfib : fib (m + 2 + 2) = fib (m + 3) + fib (m + 2) := fib_two_add (m + 2)
+          have hfgoal : fib (m + 1 + 1 + 2) = fib (m + 2 + 2) := rfl
+          have hlen_eq : (morphWord (m + 1) ⟨0, by decide⟩).length = 2 ^ (m + 1) := morphWord_len _ _
+          omega
+        · rw [hA, hB, listSum_append]
+          have hlenA : (morphWord (m + 1) ⟨0, by decide⟩).length = 2 ^ (m + 1) := morphWord_len _ _
+          have hlenB : (morphWord (m + 1) ⟨2, by decide⟩).length = 2 ^ (m + 1) := morphWord_len _ _
+          rw [listSum_drop_append_of_le _ _ k (by omega)]
+          rw [take_append_of_le_len _ _ k (by omega)]
+          have hA0 : morphWord (m + 1) ⟨0, by decide⟩ =
+              morphWord m ⟨0, by decide⟩ ++ morphWord m ⟨1, by decide⟩ := rfl
+          have hB0 : morphWord (m + 1) ⟨2, by decide⟩ =
+              morphWord m ⟨1, by decide⟩ ++ morphWord m ⟨2, by decide⟩ := rfl
+          rw [listSum_append, hA0, hB0]
+          by_cases hk_mid : k ≤ 2 ^ m
+          · have hlen0m : (morphWord m ⟨0, by decide⟩).length = 2 ^ m := morphWord_len _ _
+            have hlen1m : (morphWord m ⟨1, by decide⟩).length = 2 ^ m := morphWord_len _ _
+            rw [listSum_drop_append_of_le _ _ k (by omega)]
+            rw [take_append_of_le_len _ _ k (by omega)]
+            rw [listSum_append]
+            have hih01 := ih m (by omega) (⟨0, by decide⟩, ⟨1, by decide⟩)
+              (by simp [legalPairsA2]) k hk_mid
+            dsimp only at hih01
+            rw [drop_append_add_of_le _ _ k (2 ^ m) (morphWord_len m ⟨0, by decide⟩) hk_mid,
+              listSum_append] at hih01
+            have hw1 : listSum (morphWord m ⟨1, by decide⟩) = fib (m + 1) := by
+              rw [morphWord_sum]; exact (a2_weights_fib m).1
+            have hw11 : listSum (morphWord (m + 1) ⟨1, by decide⟩) = fib (m + 2) := by
+              rw [morphWord_sum]; exact (a2_weights_fib (m + 1)).1
+            have hf3 : fib (m + 3) = fib (m + 2) + fib (m + 1) := fib_two_add (m + 1)
+            have hf4 : fib (m + 2 + 2) = fib (m + 3) + fib (m + 2) := fib_two_add (m + 2)
+            have hfgoal : fib (m + 1 + 1 + 2) = fib (m + 2 + 2) := rfl
+            omega
+          · have ht_le : k - 2 ^ m ≤ 2 ^ m := by omega
+            have hleft : (morphWord m ⟨0, by decide⟩).length = 2 ^ m := morphWord_len m _
+            have hlen1m : (morphWord m ⟨1, by decide⟩).length = 2 ^ m := morphWord_len m _
+            rw [drop_split_mid (morphWord m ⟨0, by decide⟩) (morphWord m ⟨1, by decide⟩) k (by omega), hleft]
+            have htake : (morphWord m ⟨1, by decide⟩ ++ morphWord m ⟨2, by decide⟩).take k =
+                morphWord m ⟨1, by decide⟩ ++ (morphWord m ⟨2, by decide⟩).take (k - 2 ^ m) := by
+              rw [List.take_append]
+              have htake1 : (morphWord m ⟨1, by decide⟩).take k = morphWord m ⟨1, by decide⟩ :=
+                List.take_of_length_le (by omega)
+              rw [htake1, hlen1m]
+            rw [htake, listSum_append]
+            have hp12 := a2_cross_block_pair12 m (k - 2 ^ m) ht_le
+            rw [drop_append_add_of_le _ _ (k - 2 ^ m) (2 ^ m) (morphWord_len m ⟨1, by decide⟩) ht_le,
+              listSum_append] at hp12
+            have hw1 : listSum (morphWord m ⟨1, by decide⟩) = fib (m + 1) := by
+              rw [morphWord_sum]; exact (a2_weights_fib m).1
+            have hw11 : listSum (morphWord (m + 1) ⟨1, by decide⟩) = fib (m + 2) := by
+              rw [morphWord_sum]; exact (a2_weights_fib (m + 1)).1
+            have hf3 : fib (m + 3) = fib (m + 2) + fib (m + 1) := fib_two_add (m + 1)
+            have hf4 : fib (m + 2 + 2) = fib (m + 3) + fib (m + 2) := fib_two_add (m + 2)
+            have hfgoal : fib (m + 1 + 1 + 2) = fib (m + 2 + 2) := rfl
+            omega
+    · exact a2_cross_block_pair12 e k hk
+    · calc listSum (((morphWord e ⟨2, by decide⟩ ++ morphWord e ⟨3, by decide⟩).drop k).take (2 ^ e))
+          ≤ listSum ((morphWord e ⟨2, by decide⟩ ++ morphWord e ⟨3, by decide⟩).drop k) := listSum_take_le _ _
+        _ ≤ listSum (morphWord e ⟨2, by decide⟩ ++ morphWord e ⟨3, by decide⟩) := listSum_drop_le _ _
+        _ = morphBlockWeight e ⟨2, by decide⟩ + morphBlockWeight e ⟨3, by decide⟩ := by
+            rw [listSum_append, morphWord_sum, morphWord_sum]
+        _ = fib (e + 2) := by rw [a2_weight_state3, (a2_weights_fib e).2, Nat.add_zero]
+    · calc listSum (((morphWord e ⟨3, by decide⟩ ++ morphWord e ⟨1, by decide⟩).drop k).take (2 ^ e))
+          ≤ listSum ((morphWord e ⟨3, by decide⟩ ++ morphWord e ⟨1, by decide⟩).drop k) := listSum_take_le _ _
+        _ ≤ listSum (morphWord e ⟨3, by decide⟩ ++ morphWord e ⟨1, by decide⟩) := listSum_drop_le _ _
+        _ = morphBlockWeight e ⟨3, by decide⟩ + morphBlockWeight e ⟨1, by decide⟩ := by
+            rw [listSum_append, morphWord_sum, morphWord_sum]
+        _ ≤ fib (e + 2) := by
+            rw [a2_weight_state3, (a2_weights_fib e).1, Nat.zero_add]
+            exact fib_le_succ (e + 1)
+    · calc listSum (((morphWord e ⟨3, by decide⟩ ++ morphWord e ⟨2, by decide⟩).drop k).take (2 ^ e))
+          ≤ listSum ((morphWord e ⟨3, by decide⟩ ++ morphWord e ⟨2, by decide⟩).drop k) := listSum_take_le _ _
+        _ ≤ listSum (morphWord e ⟨3, by decide⟩ ++ morphWord e ⟨2, by decide⟩) := listSum_drop_le _ _
+        _ = morphBlockWeight e ⟨3, by decide⟩ + morphBlockWeight e ⟨2, by decide⟩ := by
+            rw [listSum_append, morphWord_sum, morphWord_sum]
+        _ = fib (e + 2) := by rw [a2_weight_state3, (a2_weights_fib e).2, Nat.zero_add]
+    · calc listSum (((morphWord e ⟨3, by decide⟩ ++ morphWord e ⟨3, by decide⟩).drop k).take (2 ^ e))
+          ≤ listSum ((morphWord e ⟨3, by decide⟩ ++ morphWord e ⟨3, by decide⟩).drop k) := listSum_take_le _ _
+        _ ≤ listSum (morphWord e ⟨3, by decide⟩ ++ morphWord e ⟨3, by decide⟩) := listSum_drop_le _ _
+        _ = 0 := by rw [listSum_append, morphWord_sum, a2_weight_state3]
+        _ ≤ fib (e + 2) := Nat.zero_le _
+
+/-- Theorem 2 Part 2 (fixed inductive proof over legal pairs `{01, 12, 23, 31, 32, 33}`):
+    every length-`2^e` factor straddling `morphWord e a ++ morphWord e b` for any legal
+    pair `(a, b) ∈ legalPairsA2` has weight at most `F_{e+2}` for all `e ∈ ℕ`. -/
+theorem a2_cross_block_window_le_fib (e : Nat) (a b : Fin 4)
+    (hab : (a, b) ∈ legalPairsA2) (k : Nat) (hk : k ≤ 2 ^ e) :
+    listSum (((morphWord e a ++ morphWord e b).drop k).take (2 ^ e)) ≤ fib (e + 2) :=
+  a2_cross_block_all e (a, b) hab k hk
+
+/-- Explicit 5-dimensional integer linear representation and unimodular `1 ⊕ 2 ⊕ 2`
+    block-triangularization for `ρ^ab_{ā_2}` in Theorem 2 Part 2. -/
+def intMatMul (A B : List (List Int)) : List (List Int) :=
+  let BT := transposeList B
+  A.map fun row => BT.map fun col => intVecDot row col
+
+def intMatId (d : Nat) : List (List Int) :=
+  (List.range d).map fun i => (List.range d).map fun j => if i == j then 1 else 0
+
+def a2AbV : List Int := [1, 1, 2, 1, 3]
+def a2AbU : List Int := [1, 0, 0, 0, 0]
+
+def a2AbM0 : List (List Int) :=
+  [[0, 0, 0, -1, -1],
+   [1, 0, 1,  0,  0],
+   [0, 0, -1, 0,  0],
+   [0, 1, 0,  2,  1],
+   [0, 0, 1,  0,  1]]
+
+def a2AbM1 : List (List Int) :=
+  [[0, 0, 1, 0, 0],
+   [0, 0, 0, 1, 0],
+   [1, 0, 1, 0, 1],
+   [0, 0, 0, 0, 0],
+   [0, 1, 0, 1, 1]]
+
+def a2AbP : List (List Int) :=
+  [[-1,  0, -2, 1, 0],
+   [-1,  1, -3, 0, 1],
+   [ 0, -1,  1, 0, 0],
+   [ 0, -1,  0, 0, 0],
+   [ 1,  1,  2, 0, 0]]
+
+def a2AbPInv : List (List Int) :=
+  [[0, 0, -2,  3, 1],
+   [0, 0,  0, -1, 0],
+   [0, 0,  1, -1, 0],
+   [1, 0,  0,  1, 1],
+   [0, 1,  1,  1, 1]]
+
+def a2AbB0 : List (List Int) :=
+  [[1, -2, 2, 0,  3],
+   [0,  0, 1, 0, -1],
+   [0,  1, 0, 0, -1],
+   [0,  0, 0, 0,  1],
+   [0,  0, 0, 1,  1]]
+
+def a2AbB1 : List (List Int) :=
+  [[0, 1, -3, -2, 1],
+   [0, 0,  0,  0, 0],
+   [0, 0,  1,  1, 0],
+   [0, 0,  0,  0, 1],
+   [0, 0,  0,  1, 1]]
+
+theorem a2_ab_explicit_block_tri :
+    intMatMul a2AbP a2AbPInv = intMatId 5 ∧
+    intMatMul a2AbPInv a2AbP = intMatId 5 ∧
+    intMatMul [a2AbV] a2AbM0 = [a2AbV] ∧
+    intMatMul (intMatMul a2AbPInv a2AbM0) a2AbP = a2AbB0 ∧
+    intMatMul (intMatMul a2AbPInv a2AbM1) a2AbP = a2AbB1 := by
+  decide
+
+private def midC0 : List (List Int) := [[0, 1], [1, 0]]
+private def midC1 : List (List Int) := [[0, 0], [0, 1]]
+private def midSemigroup : List (List (List Int)) :=
+  [midC0,
+   midC1,
+   intMatId 2,
+   [[0, 1], [0, 0]],
+   [[0, 0], [1, 0]],
+   [[1, 0], [0, 0]],
+   [[0, 0], [0, 0]]]
+
+private def entryInMinusOneZeroOne (M : List (List Int)) : Bool :=
+  M.all fun row => row.all fun x => (x == -1) || (x == 0) || (x == 1)
+
+theorem a2_ab_middle_semigroup_bounded :
+    (midSemigroup.all fun M =>
+      entryInMinusOneZeroOne M &&
+      (intMatMul M midC0 ∈ midSemigroup) &&
+      (intMatMul M midC1 ∈ midSemigroup)) = true := by
+  decide
 
 /-! ## 4. Paper C, Theorem 4: Generalized Lucas Companion-Matrix Family `M_{P,Q,d}^{(m)}` -/
 

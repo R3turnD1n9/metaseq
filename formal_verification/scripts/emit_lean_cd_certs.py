@@ -269,8 +269,8 @@ def emit_polytope_certs_cd_lean(entries: list[dict]) -> None:
 
 
 def audit_all_latex_and_tables() -> dict:
-    # 1. Static LaTeX checks on all papers (standalone A..D + merged AB)
-    for pname in ("Paper_A", "Paper_B", "Paper_AB", "Paper_C", "Paper_D"):
+    # 1. Static LaTeX checks on merged AB and standalone C, D
+    for pname in ("Paper_AB", "Paper_C", "Paper_D"):
         verify_paper(ROOT / pname)
 
     # 2. Verify Paper C Table 1 (m=2..8 Parikh counts)
@@ -281,16 +281,13 @@ def audit_all_latex_and_tables() -> dict:
         if m != 8:
             assert got == closed_form_full_m2m(m, m)
 
-    paper_b_tex = (ROOT / "Paper_B" / "main.tex").read_text(encoding="utf-8")
     paper_ab_tex = (ROOT / "Paper_AB" / "main.tex").read_text(encoding="utf-8")
     paper_c_tex = (ROOT / "Paper_C" / "main.tex").read_text(encoding="utf-8")
     paper_d_tex = (ROOT / "Paper_D" / "main.tex").read_text(encoding="utf-8")
     walnut_py = (ROOT / "metaseq" / "metaseq" / "walnut.py").read_text(encoding="utf-8")
     queries_txt = (ROOT / "metaseq" / "examples" / "walnut_exports" / "queries.txt").read_text(encoding="utf-8")
 
-    # Assert ALL 7 previously audited issues are now resolved in source manuscripts / metaseq!
-    assert "-3/2 & -3/2 & 9/2 & -1 & 1/2" in paper_b_tex
-    assert "Z(1) = (1, 4, 10, 13, 13)^T" in paper_b_tex
+    # Assert ALL previously audited issues are resolved in source manuscripts / metaseq!
     assert "-3/2 & -3/2 & 9/2 & -1 & 1/2" in paper_ab_tex
     assert "Z(1) = (1, 4, 10, 13, 13)^T" in paper_ab_tex
     assert "Wait:" not in paper_c_tex and "wait:" not in paper_c_tex
@@ -298,6 +295,10 @@ def audit_all_latex_and_tables() -> dict:
     assert "interior difference factors lift $2$-to-$1$" in paper_c_tex
     assert "\\texttt{TernaryCarry} & $(3, 0, 3)$ & $(2, 2)$" in paper_d_tex
     assert "\\sum_i \\Delta_i(8 - c_i) = 5" in paper_c_tex
+    assert "\\tau(c, e) := (c F_e - F_{e+2}) \\bmod 8" in paper_c_tex
+    assert "113" in paper_c_tex and "121" in paper_c_tex and "129" in paper_c_tex
+    assert "\\mathcal{L}_2 := \\{\\mathsf{01}, \\mathsf{12}, \\mathsf{23}, \\mathsf{31}, \\mathsf{32}, \\mathsf{33}\\}" in paper_c_tex
+    assert "P^{-1} M_0 P" in paper_c_tex
     assert "[strategy * BRZ-CCLS]" in walnut_py
     assert "ModStern3_periodic_bounded" in queries_txt
 
@@ -355,6 +356,18 @@ def audit_all_latex_and_tables() -> dict:
                 "location": "metaseq/metaseq/walnut.py & metaseq/examples/walnut_exports/queries.txt",
                 "status": "fixed_in_metaseq",
                 "fix": "Added [strategy * BRZ-CCLS] to exported periodicity predicates and bounded periodicity handling when exact LSB kernel > 256 states.",
+            },
+            {
+                "id": "PC-5",
+                "location": "Paper_C/main.tex (Theorem 1(3), Remark 2, Table 1)",
+                "status": "fixed_in_manuscript",
+                "fix": "Replaced incorrect uniform Delta_8(c*8^e) = {0,1,2,4,6,7} claim with exact coset-shift law tau(c, e) + {0,1,2,3,5,7} and three-level split {113, 121, 129}; completed m=11, 12 rows of Table 1.",
+            },
+            {
+                "id": "PC-6",
+                "location": "Paper_C/main.tex (Theorem 2(2), Table 2)",
+                "status": "fixed_in_manuscript",
+                "fix": "Replaced false prefix-density claim with 6-legal-pair inductive proof over {01,12,23,31,32,33}, fixed state labels, and gave explicit 5x5 matrices M_0, M_1 and unimodular P.",
             },
         ],
     }

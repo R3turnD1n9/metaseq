@@ -20,7 +20,7 @@ All results below are 100% verified with zero mismatches by:
      - $1 \le r < m$: $\rho^{\mathrm{ab}}(r) = m + \frac{m(r-1)(m-1)}{2} - m \lfloor r/2 \rfloor \lfloor (r-1)/2 \rfloor$.
      - $q \ge 1, r = 0$: $\rho^{\mathrm{ab}}(qm) = 1 + m \lfloor m^2/4 \rfloor$ (`3, 7, 17, 31, 55, 85, 181, 251` for $m=2,3,4,5,6,7,9,10$).
      - $q \ge 1, 1 \le r < m$: $m(m^2 - 2m + 5)/4$ ($m$ odd), $m(m^2 - 2m + 4)/4$ ($m$ even, $r$ odd), $m(m^2 - 2m + 6)/4$ ($m$ even, $r$ even).
-   - **Defective moduli**: at $m = 8$, $|\Delta_8(q)| = 6$ ($\Delta_8(q) = \{0,1,2,4,6,7\}$) if and only if $q$ has a single nonzero base-$8$ digit ($q = c \cdot 8^e$, verified for $1 \le q \le 64$), yielding $\rho^{\mathrm{ab}}_{\mathcal{M}_2^{(8)}}(8q) = 113 < 129$ when $q = c \cdot 8^e$. At $m = 11$, $\Delta_{11}(q) = \{0,1,2,4,7,9,10\}$ for small $q$, giving $\rho^{\mathrm{ab}}(11) = 265 < 331$.
+   - **Defective moduli**: at $m = 8$, every single-nonzero-digit offset $q = c \cdot 8^e$ ($e \ge 0$, $1 \le c \le 7$) gives the size-$6$ coset shift $\Delta_8(c \cdot 8^e) = \tau(c, e) + \{0,1,2,3,5,7\} \pmod 8$ with $\tau(c, e) := (c F_e - F_{e+2}) \bmod 8$, splitting $\rho^{\mathrm{ab}}_{\mathcal{M}_2^{(8)}}(8q)$ into three levels: `113` for $\tau \in \{3, 7\}$, `121` for $\tau \in \{0, 6\}$, and `129` for $\tau \in \{1, 2, 4, 5\}$ (verified across all $84$ pairs $(e, c)$ with $e < 12$, $1 \le c \le 7$, plus exact DFA scans including multi-digit defects such as $|\Delta_8(576)| = 7$). At $m = 11$, $\Delta_{11}(q) = \{0,1,2,4,7,9,10\}$ for small $q$, giving $\rho^{\mathrm{ab}}(11) = 265 < 331$; at $m = 12$, $\Delta_{12}(1) = (\mathbb{Z}/12\mathbb{Z}) \setminus \{5\}$ keeps $\rho^{\mathrm{ab}}(12) = 433$ full while dropping $\rho^{\mathrm{ab}}(14) = 366 < 378$.
 
 ---
 

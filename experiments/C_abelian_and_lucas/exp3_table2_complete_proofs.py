@@ -12,7 +12,7 @@ import os
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-sys.path.insert(0, os.path.join(ROOT, "experiments", "A1_M1_25family"))
+sys.path.insert(0, os.path.join(ROOT, "experiments", "AB", "A1_M1_25family"))
 
 from classify_25 import BRANCHES, generate_direct, build_universal_dfao, minimize_dfao
 from m1_complexity import exact_complexity, exact_factors_of_length_2, apply_morphism_power

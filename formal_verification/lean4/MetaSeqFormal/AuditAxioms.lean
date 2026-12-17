@@ -195,6 +195,13 @@ import MetaSeqFormal
 #print axioms MetaSeqFormal.PaperC.base3_balanced_weight_interval_le_3
 #print axioms MetaSeqFormal.PaperC.cyclic_block_hits_all
 #print axioms MetaSeqFormal.PaperC.thm2_full_coverage_sum
+#print axioms MetaSeqFormal.PaperC.thm2_q0_parikh_sum
+#print axioms MetaSeqFormal.PaperC.thm2_qr_parikh_sum
+#print axioms MetaSeqFormal.PaperC.fib_carry_sum_identity
+#print axioms MetaSeqFormal.PaperC.fib_mod8_eq
+#print axioms MetaSeqFormal.PaperC.thm2_m8_coset_shift_all
+#print axioms MetaSeqFormal.PaperC.thm2_m8_three_level_law
+#print axioms MetaSeqFormal.PaperC.thm2_m8_q16_level_121
 #print axioms MetaSeqFormal.PaperC.thm2_m8_single_digit_delta
 #print axioms MetaSeqFormal.PaperC.thm2_m8_parikh_drop_113
 #print axioms MetaSeqFormal.PaperC.w3ExtAux_fuel_eq
@@ -209,6 +216,12 @@ import MetaSeqFormal
 #print axioms MetaSeqFormal.PaperC.a2_weight_state3
 #print axioms MetaSeqFormal.PaperC.a2_weights_fib
 #print axioms MetaSeqFormal.PaperC.a2_weight_state0
+#print axioms MetaSeqFormal.PaperC.sigmaA2_legalPairs_closed
+#print axioms MetaSeqFormal.PaperC.morphWord_len
+#print axioms MetaSeqFormal.PaperC.morphWord_sum
+#print axioms MetaSeqFormal.PaperC.a2_cross_block_window_le_fib
+#print axioms MetaSeqFormal.PaperC.a2_ab_explicit_block_tri
+#print axioms MetaSeqFormal.PaperC.a2_ab_middle_semigroup_bounded
 #print axioms MetaSeqFormal.PaperC.lucasMat_cayley_hamilton
 #print axioms MetaSeqFormal.PaperC.lucasMatPow_topLeft_eq_w
 #print axioms MetaSeqFormal.PaperC.lucas_degenerate_states_distinguishable

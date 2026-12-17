@@ -13,8 +13,8 @@ import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, os.path.join(ROOT, "metaseq"))
-sys.path.insert(0, os.path.join(ROOT, "experiments", "A1_M1_25family"))
-sys.path.insert(0, os.path.join(ROOT, "experiments", "A3_base3_balanced"))
+sys.path.insert(0, os.path.join(ROOT, "experiments", "AB", "A1_M1_25family"))
+sys.path.insert(0, os.path.join(ROOT, "experiments", "AB", "A3_base3_balanced"))
 
 from classify_25 import BRANCHES, generate_direct
 from metaseq import DFAO, discover_linear_rep_from_prefix, certify_jsr_polytope

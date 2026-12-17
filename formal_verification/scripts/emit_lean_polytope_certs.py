@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "metaseq"))
 
 from metaseq.jsr import QExt, _in_sym_polytope_exact, _mat_mul_frac, invert_matrix_frac
 
-PAPER_B_TEX = ROOT / "Paper_B" / "main.tex"
+PAPER_B_TEX = ROOT / "Paper_AB" / "main.tex"
 OUT_LEAN = ROOT / "formal_verification" / "lean4" / "MetaSeqFormal" / "PolytopeCerts.lean"
 
 
@@ -382,12 +382,12 @@ def main() -> int:
         extra_check_block_fn=check_b2_quotient,
     )
 
-    # 2. Extract a_V1 objects directly from Paper_B/main.tex and audit eq:v1_mats / Z(1)
-    A0_v1_tex = parse_pmatrix_after(tex, r"A_0^{(\mathrm{V1})} :=")
-    A1_v1_tex = parse_pmatrix_after(tex, r"A_1^{(\mathrm{V1})} :=")
-    P_v1 = parse_pmatrix_after(tex, r"P_{\mathrm{V1}} :=")
-    B0_v1 = parse_pmatrix_after(tex, r"B_0^{(\mathrm{V1})} :=")
-    B1_v1 = parse_pmatrix_after(tex, r"B_1^{(\mathrm{V1})} :=")
+    # 2. Extract s_TM objects directly from Paper_AB/main.tex and audit eq:v1_mats / Z(1)
+    A0_v1_tex = parse_pmatrix_after(tex, r"A_0^{(\mathrm{TM})} :=")
+    A1_v1_tex = parse_pmatrix_after(tex, r"A_1^{(\mathrm{TM})} :=")
+    P_v1 = parse_pmatrix_after(tex, r"P_{\mathrm{TM}} :=")
+    B0_v1 = parse_pmatrix_after(tex, r"B_0^{(\mathrm{TM})} :=")
+    B1_v1 = parse_pmatrix_after(tex, r"B_1^{(\mathrm{TM})} :=")
     verts_v1 = parse_vertex_table(tex, r"\label{tab:v1_verts}", D=577, expected_count=10)
 
     # Directly generate a_V1 recurrence and check A0_v1_tex, A1_v1_tex, Z(0), Z(1)
@@ -404,11 +404,11 @@ def main() -> int:
     A1_Z0 = [sum(A1_v1_tex[i][j] * Z(0)[j] for j in range(5)) for i in range(5)]
     assert A1_Z0 == Z1_actual
 
-    # Assert zero discrepancies in Paper_B/main.tex
+    # Assert zero discrepancies in Paper_AB/main.tex
     findings = []
     exact_row4 = [Fraction(-3, 2), Fraction(-3, 2), Fraction(9, 2), Fraction(-1), Fraction(1, 2)]
-    assert A0_v1_tex[3] == exact_row4, f"Paper_B A0^(V1) row 4 mismatch: {A0_v1_tex[3]} vs {exact_row4}"
-    assert "Z(1) = (1, 4, 10, 13, 13)^T" in tex, "Paper_B Z(1) proof text mismatch"
+    assert A0_v1_tex[3] == exact_row4, f"Paper_AB A0^(TM) row 4 mismatch: {A0_v1_tex[3]} vs {exact_row4}"
+    assert "Z(1) = (1, 4, 10, 13, 13)^T" in tex, "Paper_AB Z(1) proof text mismatch"
 
     for n in range(120):
         assert [sum(A0_v1_tex[i][j] * Z(n)[j] for j in range(5)) for i in range(5)] == Z(2 * n)
@@ -416,7 +416,7 @@ def main() -> int:
 
     audit_path = ROOT / "formal_verification" / "latex_audit_findings.json"
     audit_path.write_text(json.dumps({"paper_b_findings": findings}, indent=2), encoding="utf-8")
-    print(f"[audit] Paper_B/main.tex exact check: {len(findings)} discrepancies")
+    print(f"[audit] Paper_AB/main.tex exact check: {len(findings)} discrepancies")
 
     def check_v1_quotient(T0, T1):
         assert T0[4][4] == 1 and T1[4][4] == 1
